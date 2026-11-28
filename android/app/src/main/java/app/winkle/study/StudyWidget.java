@@ -28,7 +28,7 @@ public class StudyWidget extends AppWidgetProvider {
   sizes.put(new android.util.SizeF(140,140),views(c,false));
   manager.updateAppWidget(ids,new RemoteViews(sizes));
  }
- /** Dot-matrix numerals rendered as an alpha mask; RemoteViews cannot load app fonts, the layout tints it. */
+ /** Dot-matrix numerals rendered as an alpha mask; RemoteViews cannot load app fonts, the views tint it. */
  static Bitmap digits(Context c,String text){
   if(dots==null)dots=c.getResources().getFont(R.font.doto);
   Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);paint.setTypeface(dots);paint.setTextSize(128);
@@ -62,6 +62,8 @@ public class StudyWidget extends AppWidgetProvider {
    if(syncing)status="SYNCING";
    v.setImageViewBitmap(R.id.today,digits(c,today));v.setContentDescription(R.id.today,"Today "+today);
    v.setImageViewBitmap(R.id.week,digits(c,time));v.setContentDescription(R.id.week,"This week "+time);
+   // Resolved by the launcher so the numerals follow its day/night theme.
+   v.setColorStateList(R.id.today,"setImageTintList",R.color.ink);v.setColorStateList(R.id.week,"setImageTintList",R.color.ink);
    v.setTextViewText(R.id.status,status);
    v.setViewVisibility(R.id.status,status.isEmpty()?View.GONE:View.VISIBLE);
    v.setInt(R.id.refresh,"setImageAlpha",syncing?77:255);
