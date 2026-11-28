@@ -7,7 +7,7 @@ name: android-release
 on:
   push:
     branches-ignore: [main]
-    paths: ["android/app/**"]
+    paths: ["android/app/**", ".github/workflows/android-release.yml"]
   workflow_dispatch:
 
 permissions:
