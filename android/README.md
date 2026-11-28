@@ -20,6 +20,8 @@ The instrumentation runner checks Android Keystore encryption, races with replac
 
 Create ignored `signing.properties` containing `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`. Never commit signing keys or credentials. Run `./gradlew assembleRelease`, verify with Android SDK `apksigner verify`, and copy `app/build/outputs/apk/release/app-release.apk` to `../public/downloads/winkle-study.apk` before building the website. Increment versionCode and versionName for upgrades.
 
+Cloud release: `.github/workflows/android-release.yml` runs on pushes to non-main branches that touch `android/app/**` (or manually), builds with the signing key from the GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`, verifies the certificate SHA-256 below, and commits the APK and `.sha256` to that branch.
+
 The initial signing key is stored outside this repository under the owner's `.android/winkle-signing` directory. Keep a private backup: future APK upgrades require the same key.
 
 Certificate SHA-256: `8060c5b5c16b1fed4cf267b6e36cf85b98172f968faf72637481b1da337a9649`.
