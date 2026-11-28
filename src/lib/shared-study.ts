@@ -18,6 +18,7 @@ export type SharedStudy = {
     | "material"
     | "unit"
     | "memo"
+    | "endedAt"
   >[];
   days: { date: string; subject: string; minutes: number }[];
   goals: { weekStart: string; targetMinutes: number | null; memo?: string }[];
@@ -38,6 +39,9 @@ export function toSharedStudy(data: StudyResponse): SharedStudy {
       continue;
     const { date, subject, durationMinutes, title, material, unit, memo } =
       record;
+    const interval = estimatedInterval(record);
+    // Study end time drives the hourly chart; Notion edit times stay private.
+    const endedAt = interval ? new Date(interval.end).toISOString() : undefined;
     records.push({
       date,
       subject,
@@ -46,8 +50,8 @@ export function toSharedStudy(data: StudyResponse): SharedStudy {
       material,
       unit,
       memo,
+      ...(endedAt && { endedAt }),
     });
-    const interval = estimatedInterval(record);
     const start = interval ? tokyoDate(new Date(interval.start)) : record.date;
     const end = interval ? tokyoDate(new Date(interval.end)) : record.date;
     for (const day of aggregate([record], { start, end }).daily) {
@@ -87,5 +91,31 @@ export function toSharedStudy(data: StudyResponse): SharedStudy {
     goals,
     syncedAt: data.syncedAt,
     stale: data.stale,
+  };
+}
+
+// Rebuild dashboard records from the share payload.
+export function sharedStudyResponse(
+  data: SharedStudy,
+  mode: StudyResponse["mode"],
+): StudyResponse {
+  return {
+    mode,
+    stale: data.stale,
+    syncedAt: data.syncedAt,
+    issues: [],
+    duplicates: 0,
+    records: (data.records ?? []).map((record, index) => ({
+      ...record,
+      id: `shared-${index}`,
+      title: record.title || "学習記録",
+      notionUrl: "",
+      updatedAt: "",
+    })),
+    goals: (data.goals ?? []).map((goal, index) => ({
+      ...goal,
+      id: `shared-goal-${index}`,
+      notionUrl: "",
+    })),
   };
 }
