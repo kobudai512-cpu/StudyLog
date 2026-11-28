@@ -1,5 +1,5 @@
 import { validWidgetToken, widgetSummary } from "@/lib/widget";
-import { synchronize } from "@/lib/sync";
+import { synchronize, SyncError } from "@/lib/sync";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -18,7 +18,16 @@ export async function GET(request: Request) {
   try {
     if (!(await validWidgetToken(token)))
       return json({ error: "連携キーが無効です。" }, 401);
-    const study = await synchronize(false);
+    // Manual widget refresh reads Notion now; within the 30s limit it falls back to the cache.
+    const refresh = new URL(request.url).searchParams.get("refresh") === "1";
+    let study;
+    try {
+      study = await synchronize(refresh);
+    } catch (error) {
+      if (!(refresh && error instanceof SyncError && error.status === 429))
+        throw error;
+      study = await synchronize(false);
+    }
     if (!(await validWidgetToken(token)))
       return json({ error: "連携が解除されました。" }, 401);
     return json(widgetSummary(study));

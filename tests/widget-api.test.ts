@@ -14,7 +14,11 @@ vi.mock("@/lib/widget", () => ({
   changeWidget: mocks.change,
   widgetSettings: mocks.settings,
 }));
-vi.mock("@/lib/sync", () => ({ synchronize: mocks.sync }));
+vi.mock("@/lib/sync", async (actual) => ({
+  ...(await actual<typeof import("@/lib/sync")>()),
+  synchronize: mocks.sync,
+}));
+import { SyncError } from "@/lib/sync";
 import { GET as summary } from "@/app/api/widget/summary/route";
 import { GET, POST, DELETE } from "@/app/api/widget/settings/route";
 beforeEach(() => {
@@ -63,4 +67,18 @@ it("returns only summary and never caches it", async () => {
   const response = await summary(new Request("https://app.test"));
   expect(await response.json()).toEqual({ minutes: 30 });
   expect(response.headers.get("cache-control")).toBe("private, no-store");
+});
+it("forces a Notion read on manual refresh and falls back within the rate limit", async () => {
+  mocks.valid.mockResolvedValue(true);
+  mocks.summary.mockReturnValue({ minutes: 30 });
+  mocks.sync.mockResolvedValue({});
+  await summary(new Request("https://app.test"));
+  expect(mocks.sync).toHaveBeenLastCalledWith(false);
+  mocks.sync.mockReset();
+  mocks.sync
+    .mockRejectedValueOnce(new SyncError("limit", 429, 30))
+    .mockResolvedValueOnce({});
+  const response = await summary(new Request("https://app.test?refresh=1"));
+  expect(response.status).toBe(200);
+  expect(mocks.sync.mock.calls).toEqual([[true], [false]]);
 });

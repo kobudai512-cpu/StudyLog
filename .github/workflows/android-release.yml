@@ -1,0 +1,60 @@
+name: android-release
+
+# Builds the signed release APK and commits it to public/downloads on the branch (never main).
+# Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD; optional ANDROID_KEY_ALIAS
+# (defaults to the keystore's only alias) and ANDROID_KEY_PASSWORD (defaults to the store password).
+# Commits made with GITHUB_TOKEN do not trigger workflows, so the APK commit does not loop.
+on:
+  push:
+    branches-ignore: [main]
+    paths: ["android/app/**", ".github/workflows/android-release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref_name != 'main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Build signed release
+        working-directory: android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then echo "::error::Signing secrets are not set"; exit 1; fi
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          KEY_PASSWORD="${KEY_PASSWORD:-$STORE_PASSWORD}"
+          if [ -z "$KEY_ALIAS" ]; then
+            KEY_ALIAS=$("$JAVA_HOME/bin/keytool" -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$STORE_PASSWORD" | awk -F, '/PrivateKeyEntry/{print $1; exit}')
+          fi
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/release.keystore" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > signing.properties
+          chmod +x gradlew
+          ./gradlew assembleRelease --console=plain
+          rm -f signing.properties "$RUNNER_TEMP/release.keystore"
+      - name: Verify signing certificate
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | tee certs.txt
+          grep -qi "SHA-256 digest: 8060c5b5c16b1fed4cf267b6e36cf85b98172f968faf72637481b1da337a9649" certs.txt
+          rm certs.txt
+      - name: Commit APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk public/downloads/winkle-study.apk
+          (cd public/downloads && sha256sum winkle-study.apk > winkle-study.apk.sha256)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/downloads/winkle-study.apk public/downloads/winkle-study.apk.sha256
+          git commit -m "Update Android APK to $(grep -o "versionName '[^']*'" android/app/build.gradle | cut -d"'" -f2)"
+          git push origin "HEAD:$GITHUB_REF_NAME"

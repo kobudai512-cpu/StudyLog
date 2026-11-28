@@ -23,7 +23,7 @@ public class MainActivity extends Activity {
  void show(){
   ScrollView scroll=new ScrollView(this);LinearLayout col=new LinearLayout(this);col.setOrientation(LinearLayout.VERTICAL);col.setPadding(dp(24),dp(24),dp(24),dp(24));scroll.addView(col);setContentView(scroll);
   scroll.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});
-  TextView title=text("今週を、ホーム画面に。",26);title.setTypeface(null,Typeface.BOLD);col.addView(title);
+  TextView title=text("今日と今週を、ホーム画面に。",26);title.setTypeface(null,Typeface.BOLD);col.addView(title);
   col.addView(text("Winkle Study · 学習ウィジェット",14));
   col.addView(text("アプリアイコンをタップすると学習サイトを開きます。この設定は、アイコンを長押し →「ウィジェット設定」から開けます。",14));
   col.addView(text("白黒の表示が端末のライト／ダーク設定に追従します。3×3のままの場合はウィジェットを置き直してください。今週は日本時間の月曜から日曜です。",15));
@@ -32,8 +32,8 @@ public class MainActivity extends Activity {
   TextView state=text(Storage.token(this).isEmpty()?"未連携":"連携済み · キーは端末内に暗号化して保存",14);col.addView(state);
   Button save=flatButton();save.setText("連携して更新");save.setOnClickListener(v->{String token=input.getText().toString().trim();if(!token.matches("ws_[A-Za-z0-9_-]{43}")){state.setText("連携キーをそのまま貼り付けてください。");return;}try{Storage.save(this,token);input.setText("");StudyWidget.render(this);SyncJob.schedule(this);state.setText("保存しました。ウィジェットの更新を開始します。");}catch(Exception e){state.setText("保存できませんでした。もう一度お試しください。");}});col.addView(save);
   Button add=flatButton();add.setText("3. ホーム画面にウィジェットを追加");add.setOnClickListener(v->{AppWidgetManager manager=AppWidgetManager.getInstance(this);if(manager.isRequestPinAppWidgetSupported())manager.requestPinAppWidget(new ComponentName(this,StudyWidget.class),null,null);else new AlertDialog.Builder(this).setMessage("ホーム画面の空白を長押し → ウィジェット → Winkle Study を選んでください。").setPositiveButton("OK",null).show();});col.addView(add);
-  col.addView(text("通常は約30分ごとに更新します。省電力設定などにより遅れる場合があります。右上の更新アイコンで再取得、本体をタップするとサイトを開きます。",14));
+  col.addView(text("通常は約15分ごとに更新します。省電力設定などにより遅れる場合があります。右上の更新アイコンで再取得、本体をタップするとサイトを開きます。",14));
   col.addView(text("アイコンの単色化はホーム画面の「テーマアイコン」を有効にしてください。配色はランチャーの設定に従います。",14));
-  Button unlink=flatButton();unlink.setText("この端末の連携を解除");unlink.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("保存したキーと学習時間をこの端末から削除します。キー自体を無効にするにはサイトで連携を解除してください。").setPositiveButton("解除",(d,w)->{Storage.clear(this);getSystemService(android.app.job.JobScheduler.class).cancel(7);StudyWidget.render(this);show();}).setNegativeButton("戻る",null).show());col.addView(unlink);
+  Button unlink=flatButton();unlink.setText("この端末の連携を解除");unlink.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("保存したキーと学習時間をこの端末から削除します。キー自体を無効にするにはサイトで連携を解除してください。").setPositiveButton("解除",(d,w)->{Storage.clear(this);SyncJob.cancel(this);StudyWidget.render(this);show();}).setNegativeButton("戻る",null).show());col.addView(unlink);
  }
 }
