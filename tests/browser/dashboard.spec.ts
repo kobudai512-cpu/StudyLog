@@ -158,9 +158,6 @@ test("記録ポップアップ・デモ保存・閉じる操作", async ({
     .getByLabel("勉強内容", { exact: true })
     .fill("GUIからの架空の記録");
   await dialog.getByLabel("教科", { exact: true }).selectOption("物理");
-  await dialog
-    .getByLabel("終了日時", { exact: true })
-    .fill("2026-10-22T02:31");
   await dialog.getByLabel("実績時間（時間）", { exact: true }).fill("1");
   await dialog.getByLabel("実績時間（分）", { exact: true }).fill("31");
   await page.keyboard.press("Escape");
@@ -169,6 +166,11 @@ test("記録ポップアップ・デモ保存・閉じる操作", async ({
   await expect(dialog.getByLabel("勉強内容", { exact: true })).toHaveValue(
     "GUIからの架空の記録",
   );
+  // The end time is refreshed to "now" every time the form opens, so set the
+  // fixture date after reopening to keep the record inside the selected range.
+  await dialog
+    .getByLabel("終了日時", { exact: true })
+    .fill("2026-10-22T02:31");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
