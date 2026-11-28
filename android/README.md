@@ -28,8 +28,8 @@ Certificate SHA-256: `8060c5b5c16b1fed4cf267b6e36cf85b98172f968faf72637481b1da33
 
 - Pair on the authenticated website at /widget. The server retains only a SHA-256 hash of a random 256-bit read-only key in a durable, independent widget namespace. Rotation invalidates the previous key; revocation is checked before and after Notion synchronization.
 - The app encrypts its key with an Android Keystore AES-GCM key. Backup and device transfer exclude private settings. It sends Bearer credentials only to the fixed HTTPS production origin, without redirects, and never logs them.
-- The summary contains only the current Tokyo Monday–Sunday period, total minutes, valid weekly target, sync time and stale status. It does not expose record text, subjects, Notion URLs or credentials.
-- The widget refreshes approximately every 30 minutes through AppWidgetProvider and JobScheduler. OS battery/network policies may delay refresh. Manual refresh uses the same background job. Cached data is labelled with its original timestamp; previous-week totals are hidden after rollover. Server revocation clears local data on the next successful connection; offline devices may retain their last display until then.
+- The summary contains only the current Tokyo Monday–Sunday period, today's and weekly total minutes, valid weekly target, sync time and stale status. The widget shows only today's and this week's time. It does not expose record text, subjects, Notion URLs or credentials.
+- The widget refreshes through a periodic JobScheduler job (about every 15 minutes) plus AppWidgetProvider updates. OS battery/network policies may delay refresh. Manual refresh replaces any pending one-off job, runs as an expedited job when quota allows, shows SYNCING, and asks the server for a fresh Notion read (`?refresh=1`, falling back to cache inside the 30-second limit). Cached data is labelled with its original timestamp; previous-week totals are hidden after rollover. Server revocation clears local data on the next successful connection; offline devices may retain their last display until then.
 - Widgets and adaptive icons have black/white day/night resources. The monochrome adaptive layer lets launchers apply their themed icon palette. Chrome home-screen shortcuts cannot guarantee the same themed behavior; use this installed app's launcher icon.
 - Website URL is fixed to https://winkle-study.vercel.app in StudyWidget.java. Change it deliberately if hosting moves.
 
@@ -40,3 +40,7 @@ Minimal English widget: THIS WEEK, 12h 40m, / 15h and progress. Errors appear on
 ## 1.2.0
 
 The existing launcher activity now routes MAIN/LAUNCHER intents to the fixed study URL in the browser, then finishes. A static long-press shortcut opens widget settings with an explicit SETUP action. Explicit activity intents from unpaired widgets continue to show setup. The dedicated monochrome drawable has a transparent background and an opaque book silhouette; launcher coloring remains under OS control. Pairing storage and package/signing identity are unchanged.
+
+## 1.5.0
+
+Black/white widget with only TODAY and WEEK. Numerals use the bundled Doto dot-matrix font (SIL OFL 1.1, `app/src/main/assets/Doto-OFL.txt`; static wght 800 / ROND 100 instance, Latin subset). RemoteViews cannot load app fonts, so numerals are drawn as small ALPHA_8 bitmaps and tinted by the day/night `ink` color. The weekly goal and progress bar are removed. Refresh: 15-minute periodic job, expedited manual refresh with a forced server read. Package, signing and pairing storage are unchanged.
