@@ -1,7 +1,8 @@
 name: android-release
 
 # Builds the signed release APK and commits it to public/downloads on the branch (never main).
-# Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+# Secrets: ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD; optional ANDROID_KEY_ALIAS
+# (defaults to the keystore's only alias) and ANDROID_KEY_PASSWORD (defaults to the store password).
 # Commits made with GITHUB_TOKEN do not trigger workflows, so the APK commit does not loop.
 on:
   push:
@@ -34,6 +35,10 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
           echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          KEY_PASSWORD="${KEY_PASSWORD:-$STORE_PASSWORD}"
+          if [ -z "$KEY_ALIAS" ]; then
+            KEY_ALIAS=$("$JAVA_HOME/bin/keytool" -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$STORE_PASSWORD" | awk -F, '/PrivateKeyEntry/{print $1; exit}')
+          fi
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/release.keystore" "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > signing.properties
           chmod +x gradlew
           ./gradlew assembleRelease --console=plain
