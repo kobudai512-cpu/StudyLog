@@ -1380,116 +1380,12 @@ footer > span:first-child {
   background: none;
   color: light-dark(#a33f34, #ccc);
 }
-.shared-shell {
-  max-width: 1080px;
-  margin: auto;
-  padding: 24px 32px;
-}
-.shared-shell main {
-  padding: 0;
-}
-.shared-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 24px;
-  margin-bottom: 36px;
-}
-.shared-header .brand {
-  padding: 0;
-}
 .shared-badge {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   color: var(--muted);
   font-size: 12px;
-}
-.shared-notice {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  margin: 24px 0;
-  background: var(--subtle);
-  font-size: 13px;
-  color: var(--muted);
-  border-radius: 5px;
-}
-.shared-controls {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin: 24px 0;
-}
-.shared-controls label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-}
-.shared-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border-block: 1px solid var(--border);
-  padding: 24px 0;
-}
-.shared-total {
-  font-size: 32px;
-  font-weight: 600;
-  margin: 10px 0;
-  font-variant-numeric: tabular-nums;
-}
-.shared-total small {
-  margin-left: 6px;
-  font-size: 14px;
-}
-.shared-stats p {
-  font-size: 12px;
-  color: var(--muted);
-}
-.shared-chart-grid {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 32px;
-  margin-top: 36px;
-}
-.shared-subjects {
-  display: grid;
-  gap: 20px;
-}
-.shared-subjects > div {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
-  font-size: 13px;
-}
-.shared-subjects span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.shared-subjects progress {
-  width: 100%;
-  grid-column: 1/-1;
-  height: 5px;
-  accent-color: var(--accent);
-}
-.shared-day {
-  padding: 20px;
-  margin: 24px 0;
-  background: var(--subtle);
-}
-.shared-day strong {
-  font-size: 26px;
-}
-.shared-shell .sync-line {
-  display: block;
-  margin-top: 24px;
 }
 .spinning {
   animation: spin 1s linear infinite;
@@ -1970,33 +1866,6 @@ footer > span:first-child {
     width: 44px;
     height: 44px;
   }
-  .shared-shell {
-    padding: 20px;
-  }
-  .shared-header {
-    margin-bottom: 28px;
-  }
-  .shared-notice {
-    align-items: start;
-  }
-  .shared-stats {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-  .shared-stats .stat-card + .stat-card {
-    border-left: 0;
-    border-top: 1px solid var(--border);
-    padding: 16px 0 0;
-  }
-  .shared-chart-grid {
-    grid-template-columns: 1fr;
-  }
-  .shared-controls .week-navigation {
-    gap: 8px;
-  }
-  .shared-controls .week-navigation strong {
-    font-size: 12px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -2202,8 +2071,6 @@ footer > span:first-child {
   letter-spacing: -0.04em;
 }
 
-.shared-log-list { list-style: none; padding: 0; }
-.shared-log-list li { display: grid; gap: .25rem; padding: .75rem 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 
 :root { color-scheme: light dark; }
 .shared-memo { white-space: pre-wrap; overflow-wrap: anywhere; }

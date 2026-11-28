@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { changeSharing, shareSettings, validShareToken } from "@/lib/sharing";
-import { toSharedStudy } from "@/lib/shared-study";
+import { sharedStudyResponse, toSharedStudy } from "@/lib/shared-study";
+import { aggregate } from "@/lib/study";
 import type { CacheState, CacheStore } from "@/lib/cache-types";
 import type { StudyResponse } from "@/lib/study";
 
@@ -96,6 +97,7 @@ it("日付またぎを日別・教科別に集計し、秘密の項目や実ペ�
       title: "Study title",
       unit: "Study unit",
       memo: "Record memo",
+      endedAt: "2026-10-23T15:30:00.000Z",
     },
   ]);
   expect(shared.days).toEqual([
@@ -112,7 +114,18 @@ it("日付またぎを日別・教科別に集計し、秘密の項目や実ペ�
     "stale",
     "syncedAt",
   ]);
-  expect(JSON.stringify(shared)).not.toMatch(/PRIVATE|private|notion|00:30/);
+  expect(JSON.stringify(shared)).not.toMatch(/PRIVATE|private|notion/);
+  const view = sharedStudyResponse(shared, "live");
+  expect(view.records[0]).toMatchObject({
+    notionUrl: "",
+    updatedAt: "",
+    durationMinutes: 90,
+    endedAt: "2026-10-23T15:30:00.000Z",
+  });
+  expect(
+    aggregate(view.records, { start: "2026-10-23", end: "2026-10-24" }).daily
+      .map((d) => d.total),
+  ).toEqual([60, 30]);
   expect(
     toSharedStudy({
       ...response,

@@ -23,6 +23,7 @@ import {
   BookOpen,
   CalendarDays,
   ChevronLeft,
+  Eye,
   ChevronRight,
   Clock3,
   ExternalLink,
@@ -37,6 +38,7 @@ import MaterialRanking from "./material-ranking";
 import { filterMaterial } from "@/lib/materials";
 import ShareDialog from "./share-dialog";
 import { demoSnapshot } from "@/lib/demo";
+import { sharedStudyResponse, type SharedStudy } from "@/lib/shared-study";
 import {
   addDays,
   aggregate,
@@ -52,6 +54,8 @@ type Props = {
   mode: "demo" | "live";
   authenticated: boolean;
   authReady: boolean;
+  // Read-only view for a share link, or a demo share sample.
+  shared?: { token?: string; sample?: SharedStudy };
 };
 const PERIODS: [Period, string][] = [
   ["today", "今日"],
@@ -59,8 +63,14 @@ const PERIODS: [Period, string][] = [
   ["month", "今月"],
   ["custom", "期間を指定"],
 ];
-export default function Dashboard({ mode, authenticated, authReady }: Props) {
-  useSessionRenewal(authenticated);
+export default function Dashboard({
+  mode,
+  authenticated,
+  authReady,
+  shared,
+}: Props) {
+  useSessionRenewal(authenticated && !shared);
+  const readOnly = Boolean(shared);
   const [data, setData] = useState<StudyResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -74,7 +84,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
   const [page, setPage] = useState(1);
   const [weekOffset, setWeekOffset] = useState(0);
   const [calendarMonth, setCalendarMonth] = useState("");
-  const canRead = mode === "demo" || authenticated;
+  const canRead = mode === "demo" || authenticated || readOnly;
   const load = useCallback(
     async (force = false, signal?: AbortSignal) => {
       setLoading(true);
@@ -82,7 +92,23 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
       const day = tokyoDate();
       setToday(day);
       try {
-        if (mode === "demo") {
+        if (shared?.sample) {
+          setData(sharedStudyResponse(shared.sample, "demo"));
+        } else if (shared) {
+          const response = await fetch("/api/shared-study", {
+            headers: { Authorization: `Bearer ${shared.token || ""}` },
+            cache: "no-store",
+            signal,
+          });
+          const result = await response.json();
+          if (!response.ok) {
+            setData(null);
+            throw new Error(
+              result.error || "共有データを取得できませんでした。",
+            );
+          }
+          setData(sharedStudyResponse(result, "live"));
+        } else if (mode === "demo") {
           const snapshot = demoSnapshot();
           setData({ ...snapshot, mode: "demo", stale: false });
         } else {
@@ -104,7 +130,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [mode],
+    [mode, shared],
   );
   useEffect(() => {
     if (!canRead) return;
@@ -114,13 +140,19 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
     void load(false, controller.signal);
     const timer = setInterval(
       () => void load(false, controller.signal),
-      300000,
+      readOnly ? 60000 : 300000,
     );
+    const onVisible = () => {
+      if (readOnly && document.visibilityState === "visible")
+        void load(false, controller.signal);
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       controller.abort();
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [canRead, load]);
+  }, [canRead, load, readOnly]);
   const baseRecords = useMemo(
     () => (scenario === "empty" ? [] : (data?.records ?? [])),
     [data, scenario],
@@ -272,12 +304,26 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
       <header className="study-header">
         <a
           className="brand"
-          href={mode === "demo" ? "/demo" : "/"}
+          href={
+            readOnly
+              ? shared?.sample
+                ? "/demo/share"
+                : "#"
+              : mode === "demo"
+                ? "/demo"
+                : "/"
+          }
           aria-label="Winkle Study ホーム"
         >
           <BookOpen size={19} /> Winkle Study
         </a>
-        {authenticated && (
+        {readOnly && (
+          <span className="shared-badge">
+            <Eye size={15} />
+            閲覧専用
+          </span>
+        )}
+        {authenticated && !readOnly && (
           <div className="study-account">
             <Link href="/widget">スマホ連携</Link>
             <button className="logout" onClick={() => void signOut()}>
@@ -292,7 +338,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
           <div>
             <h1>Study Log</h1>
           </div>
-          {canRead && (
+          {canRead && !readOnly && (
             <div className="page-actions">
               {(authenticated || mode === "demo") && (
                 <ShareDialog demo={mode === "demo"} />
@@ -315,7 +361,15 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
             </div>
           )}
         </div>
-        {mode === "demo" && (
+        {readOnly && shared?.sample && (
+          <div className="demo-banner">
+            <div>
+              <span className="demo-tag">DEMO</span>
+              <span>デモの共有ページです。実際の学習データではありません。</span>
+            </div>
+          </div>
+        )}
+        {mode === "demo" && !readOnly && (
           <div className="demo-banner">
             <div>
               <span className="demo-tag">DEMO</span>
@@ -351,6 +405,18 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
               許可したGoogleアカウントだけが実データにアクセスできます。
             </small>
           </section>
+        ) : readOnly && !data && shownError ? (
+          <div className="notice error" role="alert">
+            <h2>共有ページを表示できません</h2>
+            <p>{shownError}</p>
+            <p>共有した人にリンクを確認してください。</p>
+            <button
+              className="refresh-button"
+              onClick={() => window.location.reload()}
+            >
+              再読み込み
+            </button>
+          </div>
         ) : (
           <>
             <section className="toolbar" aria-label="表示条件">
@@ -405,7 +471,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                 </label>
                 <button
                   className="refresh-button"
-                  onClick={() => void load(true)}
+                  onClick={() => void load(!readOnly)}
                   disabled={loading}
                 >
                   <RefreshCw size={15} className={loading ? "spinning" : ""} />
@@ -613,6 +679,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     total={allWeek.total}
                     data={data}
                     weekStart={goalWeekStart}
+                    readOnly={readOnly}
                     onSaved={(goal) => {
                       setData((current) =>
                         current
@@ -885,9 +952,11 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                           <th role="columnheader">教科</th>
                           <th role="columnheader">学習内容・単元</th>
                           <th role="columnheader">学習時間</th>
-                          <th role="columnheader">
-                            <span className="sr-only">元ページ</span>
-                          </th>
+                          {!readOnly && (
+                            <th role="columnheader">
+                              <span className="sr-only">元ページ</span>
+                            </th>
+                          )}
                         </tr>
                       </thead>
                       <tbody role="rowgroup">
@@ -920,6 +989,11 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                                   {r.material || "教材未設定"}
                                 </span>
                                 {r.unit && <small>{r.unit}</small>}
+                                {readOnly && r.memo && (
+                                  <small className="shared-memo">
+                                    メモ：{r.memo}
+                                  </small>
+                                )}
                               </td>
                               <td role="cell" className="record-time">
                                 {minutesLabel(r.durationMinutes)}
@@ -930,6 +1004,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                                   </small>
                                 )}
                               </td>
+                              {!readOnly && (
                               <td role="cell">
                                 {r.notionUrl ? (
                                   <a
@@ -945,6 +1020,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                                   <span className="sample-label">架空</span>
                                 )}
                               </td>
+                              )}
                             </tr>
                           ))}
                       </tbody>
@@ -1103,13 +1179,13 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                   </details>
                 </section>
               </>
-            ) : !loading && error ? (
+            ) : !loading && error && !readOnly ? (
               <div className="empty-state">
                 <h3>データを取得できませんでした</h3>
                 <p>接続設定を確認し、更新ボタンから再試行してください。</p>
               </div>
             ) : null}
-            {mode === "demo" && (
+            {mode === "demo" && !readOnly && (
               <details className="demo-tools">
                 <summary>デモの表示状態を確認</summary>
                 <label>
@@ -1138,10 +1214,14 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
             <BookOpen size={14} />
             Winkle Study
           </span>
-          <span>
-            学習記録はNotionに保存 <span className="footer-dot">·</span>{" "}
-            {mode === "demo" ? "デモ" : "個人用"}
-          </span>
+          {readOnly ? (
+            <span>閲覧専用の学習レポート</span>
+          ) : (
+            <span>
+              学習記録はNotionに保存 <span className="footer-dot">·</span>{" "}
+              {mode === "demo" ? "デモ" : "個人用"}
+            </span>
+          )}
         </footer>
       </main>
     </div>

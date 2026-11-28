@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import SharedDashboard from "@/components/shared-dashboard";
+import Dashboard from "@/components/dashboard";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "学習の記録を共有 | Winkle Study",
@@ -11,5 +11,12 @@ export default async function SharedPage({
 }: {
   params: Promise<{ token: string }>;
 }) {
-  return <SharedDashboard token={(await params).token} />;
+  return (
+    <Dashboard
+      mode="live"
+      authenticated={false}
+      authReady={false}
+      shared={{ token: (await params).token }}
+    />
+  );
 }

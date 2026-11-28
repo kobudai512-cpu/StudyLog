@@ -30,11 +30,13 @@ export function WeeklyGoal({
   weekStart,
   data,
   onSaved,
+  readOnly = false,
 }: {
   total: number;
   weekStart: string;
   data: StudyResponse;
   onSaved: (goal: WeeklyStudyGoal) => void;
+  readOnly?: boolean;
 }) {
   const matches = (data.goals ?? []).filter((g) => g.weekStart === weekStart);
   const issues = (data.goalIssues ?? []).filter(
@@ -54,19 +56,25 @@ export function WeeklyGoal({
           </h3>
           <p>{weekStart}からの週・すべての教科</p>
         </div>
-        <GoalDialog
-          key={weekStart}
-          mode={data.mode}
-          weekStart={weekStart}
-          goal={goal}
-          disabled={
-            Boolean(data.goalError) || matches.length > 1 || issues.length > 0
-          }
-          onSaved={onSaved}
-        />
-        <span className="unit-tag">
-          {data.mode === "demo" ? "デモの目標" : "Notionと同期"}
-        </span>
+        {!readOnly && (
+          <>
+            <GoalDialog
+              key={weekStart}
+              mode={data.mode}
+              weekStart={weekStart}
+              goal={goal}
+              disabled={
+                Boolean(data.goalError) ||
+                matches.length > 1 ||
+                issues.length > 0
+              }
+              onSaved={onSaved}
+            />
+            <span className="unit-tag">
+              {data.mode === "demo" ? "デモの目標" : "Notionと同期"}
+            </span>
+          </>
+        )}
       </div>
       <div className="goal-body">
         {data.goalError ? (
@@ -100,7 +108,9 @@ export function WeeklyGoal({
           </div>
         ) : (
           <p className="muted">
-            この週は、どれくらい勉強しよう？時間と分で目標を設定できます。
+            {readOnly
+              ? "この週の目標は未設定です。"
+              : "この週は、どれくらい勉強しよう？時間と分で目標を設定できます。"}
           </p>
         )}
         {data.stale && (
@@ -109,7 +119,7 @@ export function WeeklyGoal({
           </p>
         )}
         <div className="goal-actions">
-          {data.mode === "live" && (
+          {data.mode === "live" && !readOnly && (
             <a
               className="record-shortcut"
               href={goal?.notionUrl || GOALS_URL}

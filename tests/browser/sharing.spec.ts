@@ -37,7 +37,7 @@ test("共有設定のデモでリンク作成・停止を試せる", async ({ pa
   expect(calls).toEqual([]);
 });
 
-test("閲覧ページはログインなしでグラフを表示し、書き込み操作を提供しない", async ({
+test("閲覧ページはログインなしでダッシュボードと同じ内容を表示し、書き込み操作を提供しない", async ({
   page,
   request,
 }, testInfo) => {
@@ -55,6 +55,23 @@ test("閲覧ページはログインなしでグラフを表示し、書き込�
       json: revoked
         ? { error: "この共有リンクは無効か、共有が停止されています。" }
         : {
+            records: [
+              {
+                date: week,
+                subject: "数学",
+                durationMinutes: 90,
+                title: "二次関数",
+                material: "青チャート",
+                memo: "共有メモ",
+                endedAt: `${week}T01:30:00.000Z`,
+              },
+              {
+                date: addDays(week, 1),
+                subject: "英語",
+                durationMinutes: 60,
+                title: "長文読解",
+              },
+            ],
             days: [
               { date: week, subject: "数学", minutes: 90 },
               { date: addDays(week, 1), subject: "英語", minutes: 60 },
@@ -70,7 +87,8 @@ test("閲覧ページはログインなしでグラフを表示し、書き込�
   await expect(
     page.getByRole("progressbar", { name: "週の目標達成率" }),
   ).toBeVisible();
-  await expect(page.locator(".shared-total").first()).toHaveText("2時間 30分");
+  const total = page.locator(".stat-card.featured .stat-value");
+  await expect(total).toHaveText("2時間 30分");
   expect(header).toBe(`Bearer ${token}`);
   await expect(
     page.getByRole("button", { name: "記録する", exact: true }),
@@ -78,12 +96,21 @@ test("閲覧ページはログインなしでグラフを表示し、書き込�
   await expect(
     page.getByRole("button", { name: "目標を変更", exact: true }),
   ).toHaveCount(0);
-  await expect(page.locator(".record-table")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /共有/ }),
+  ).toHaveCount(0);
+  await expect(page.locator(".record-table")).toContainText("二次関数");
+  await expect(page.locator(".record-table")).toContainText("共有メモ");
+  await expect(page.locator(".notion-link")).toHaveCount(0);
+  await expect(page.locator("#weekly")).toBeVisible();
+  await expect(page.locator("#materials")).toContainText("青チャート");
   await page.getByLabel("教科", { exact: true }).selectOption("数学");
-  await expect(page.locator(".shared-total").first()).toHaveText("1時間 30分");
+  await expect(total).toHaveText("1時間 30分");
+  await page.getByRole("button", { name: "今月", exact: true }).click();
+  await expect(page.locator("#study-report")).toContainText("今月");
   await page.locator(".calendar-day.has-record").first().click();
   await expect(
-    page.getByRole("region", { name: "選択日の学習時間" }),
+    page.getByRole("region", { name: "時間帯別の学習時間" }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -117,7 +144,7 @@ test("閲覧ページはログインなしでグラフを表示し、書き込�
   await expect(
     page.getByRole("alert").filter({ hasText: "共有ページを表示できません" }),
   ).toContainText("共有が停止");
-  await expect(page.locator(".shared-total")).toHaveCount(0);
+  await expect(page.locator(".stat-card")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -140,5 +167,5 @@ test("存在しない共有リンクから実データを取得できない", as
   await expect(
     page.getByRole("alert").filter({ hasText: "共有ページを表示できません" }),
   ).toContainText("共有リンクは無効");
-  await expect(page.locator(".shared-total")).toHaveCount(0);
+  await expect(page.locator(".stat-card")).toHaveCount(0);
 });
