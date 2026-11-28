@@ -30,7 +30,7 @@ Study Logのプロパティ型の変更は不要です。「単元」はプロ�
 
 ## 起動
 
-Node.js 24、pnpm 11.25.0を使用します。Next.js 16.4.2 / React 19 / TypeScript / Tailwind CSS 4 / Recharts 3 / Notion公式SDK 5.27.1 / NextAuth 4.24.15。依存関係は`pnpm-lock.yaml`に固定しています。
+Node.js 24、pnpm 11.25.0を使用します。Next.js 16.4.5 / React 19 / TypeScript / Tailwind CSS 4 / Recharts 3 / Notion公式SDK 5.27.1 / NextAuth 4.24.15。依存関係は`pnpm-lock.yaml`に固定しています。
 
 ```sh
 corepack enable
