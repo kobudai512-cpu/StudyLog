@@ -56,8 +56,13 @@ test("閲覧ページはログインなしでグラフを表示し、書き込�
         ? { error: "この共有リンクは無効か、共有が停止されています。" }
         : {
             days: [
-              { date: week, subject: "数学", minutes: 90 },
-              { date: addDays(week, 1), subject: "英語", minutes: 60 },
+              // Today is always in the calendar's month; the second day stays in this week.
+              { date: today, subject: "数学", minutes: 90 },
+              {
+                date: today === week ? today : addDays(today, -1),
+                subject: "英語",
+                minutes: 60,
+              },
             ],
             goals: [{ weekStart: week, targetMinutes: 600 }],
             syncedAt: new Date().toISOString(),

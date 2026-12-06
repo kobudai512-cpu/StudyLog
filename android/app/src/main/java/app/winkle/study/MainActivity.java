@@ -180,8 +180,6 @@ public class MainActivity extends Activity {
   dispatcher.unregisterOnBackInvokedCallback(callback);
   if(web.canGoBack())dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback);
  }
- @SuppressWarnings("deprecation")
- @Override public void onBackPressed(){if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
  @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);if(web!=null)web.saveState(out);}
  @Override protected void onResume(){super.onResume();if(web!=null){web.onResume();updateBack();}}
  @Override protected void onPause(){if(web!=null)web.onPause();CookieManager.getInstance().flush();super.onPause();}
