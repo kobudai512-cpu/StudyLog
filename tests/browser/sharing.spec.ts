@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { tokyoDate, monday, addDays } from "../../src/lib/study";
+import { tokyoDate, monday } from "../../src/lib/study";
 
 test("共有設定のデモでリンク作成・停止を試せる", async ({ page }, testInfo) => {
   const calls: string[] = [];
@@ -55,9 +55,11 @@ test("閲覧ページはログインなしでグラフを表示し、書き込�
       json: revoked
         ? { error: "この共有リンクは無効か、共有が停止されています。" }
         : {
+            // The filtered subject sits on today, so the calendar's current
+            // month always shows it, even when the week began last month.
             days: [
-              { date: week, subject: "数学", minutes: 90 },
-              { date: addDays(week, 1), subject: "英語", minutes: 60 },
+              { date: today, subject: "数学", minutes: 90 },
+              { date: week, subject: "英語", minutes: 60 },
             ],
             goals: [{ weekStart: week, targetMinutes: 600 }],
             syncedAt: new Date().toISOString(),
