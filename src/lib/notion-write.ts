@@ -27,9 +27,30 @@ function client() {
     logger() {},
   });
 }
-export async function recordSchema(): Promise<
-  RecordOptions & { bindings: Bindings; subjectIds: Record<string, string> }
-> {
+export type RecordSchema = RecordOptions & {
+  bindings: Bindings;
+  subjectIds: Record<string, string>;
+};
+// The Study Log schema rarely changes, so a warm worker reuses it briefly
+// instead of asking Notion again on every form open and every save.
+const SCHEMA_TTL = 120000;
+let schemaCache: { at: number; value: Promise<RecordSchema> } | null = null;
+export function clearRecordSchemaCache() {
+  schemaCache = null;
+}
+export async function recordSchema({
+  fresh = false,
+}: { fresh?: boolean } = {}): Promise<RecordSchema> {
+  if (!fresh && schemaCache && Date.now() - schemaCache.at < SCHEMA_TTL)
+    return schemaCache.value;
+  const entry = { at: Date.now(), value: loadRecordSchema() };
+  schemaCache = entry;
+  entry.value.catch(() => {
+    if (schemaCache === entry) schemaCache = null;
+  });
+  return entry.value;
+}
+async function loadRecordSchema(): Promise<RecordSchema> {
   const source = await client().dataSources.retrieve({
     data_source_id: process.env.NOTION_DATA_SOURCE_ID || SOURCE_ID,
   });
@@ -67,7 +88,7 @@ export async function recordSchema(): Promise<
 }
 export async function createNotionRecord(
   input: RecordInput,
-  schema: Awaited<ReturnType<typeof recordSchema>>,
+  schema: RecordSchema,
 ): Promise<CreatedRecord> {
   if (!schema.subjects.includes(input.subject))
     throw new RecordError("Notionに存在する教科を選んでください。");

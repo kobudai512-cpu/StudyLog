@@ -34,6 +34,8 @@ export type StudyResponse = Snapshot & {
   mode: "demo" | "live";
   stale: boolean;
   error?: string;
+  // The server is fetching newer data from Notion after this response.
+  refreshing?: boolean;
 };
 export type Period = "today" | "week" | "month" | "custom";
 export type Range = { start: string; end: string };

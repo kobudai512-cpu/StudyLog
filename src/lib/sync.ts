@@ -15,6 +15,9 @@ export async function synchronize(
   force = false,
   store: CacheStore = configuredStore(),
   load = fetchNotion,
+  // When given, an outdated snapshot is answered at once and refreshed after
+  // the response, so opening the app never waits on Notion.
+  background?: (task: () => Promise<unknown>) => void,
 ): Promise<StudyResponse> {
   let state = await store.read();
   const respond = (stale: boolean, error?: string): StudyResponse => {
@@ -22,6 +25,23 @@ export async function synchronize(
       throw new SyncError(error || "初回同期に失敗しました。");
     return { ...state.snapshot, mode: "live", stale, error };
   };
+  const outdated =
+    state.snapshot &&
+    (state.invalidated ||
+      Date.now() - Date.parse(state.snapshot.syncedAt) >= 300000);
+  if (!force && background && outdated) {
+    const coolingDown =
+      !state.invalidated &&
+      state.lastAttempt &&
+      Date.now() - state.lastAttempt < 30000;
+    if (!coolingDown) {
+      background(() => synchronize(false, store, load).catch(() => {}));
+      return {
+        ...respond(Boolean(state.lastError), state.lastError),
+        refreshing: true,
+      };
+    }
+  }
   if (
     !force &&
     !state.invalidated &&
