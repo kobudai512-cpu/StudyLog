@@ -78,7 +78,7 @@ export default function WidgetSetup({
           Androidアプリをダウンロード
         </a>
         <p className="widget-note">
-          バージョン 1.4.0 · このサイトから配布する専用アプリです。
+          バージョン 2.0.0 · このサイトから配布する専用アプリです。
         </p>
       </section>
       <section>
@@ -94,7 +94,7 @@ export default function WidgetSetup({
       <section>
         <h2>2. 学習ノートと連携する</h2>
         <p>
-          キーを発行し、アプリアイコンを長押し
+          アプリでログインすると自動で連携します。手動の場合はキーを発行し、アプリアイコンを長押し
           →「ウィジェット設定」の入力欄へ貼り付けます。渡すのは今週の学習時間と目標だけ。記録の本文やNotionの認証情報は渡しません。
         </p>
         {!authenticated ? (
