@@ -62,7 +62,7 @@ export function hourlyStudy(
   const subjects = summary.breakdown.map((s) => s.name);
   const hours = Array.from({ length: 24 }, (_, hour) => ({
     hour,
-    label: `${hour}時`,
+    label: `${hour}:00`,
     total: 0,
     subjects: Object.fromEntries(subjects.map((s) => [s, 0])),
   }));

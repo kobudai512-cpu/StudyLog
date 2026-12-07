@@ -7,10 +7,12 @@ test("教材でグラフ・一覧を絞り込み、教材の順位と記録を�
   await page.goto("/demo");
   await expect(page.locator(".material-table tbody tr").first()).toBeVisible();
   // Include a complete prior week; early weekdays need not contain an unset material.
-  await page.getByRole("button", { name: "前の週", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Previous week", exact: true })
+    .click();
   const goal = await page.locator(".goal-result").innerText();
   await page
-    .getByLabel("教材", { exact: true })
+    .getByLabel("Material", { exact: true })
     .selectOption("book:英語の単語帳（デモ）");
   await expect(page.locator(".record-table tbody tr").first()).toBeVisible();
   for (const cell of await page
@@ -20,27 +22,27 @@ test("教材でグラフ・一覧を絞り込み、教材の順位と記録を�
   await expect(page.locator(".goal-result")).toHaveText(goal, {
     useInnerText: true,
   });
-  await page.getByLabel("教材ランキングの並び順").selectOption("count");
+  await page.getByLabel("Material order").selectOption("count");
   const counts = await page
     .locator(".material-table tbody tr td:nth-child(4)")
     .allTextContents();
   const numbers = counts.map(Number.parseFloat);
   expect(numbers).toEqual([...numbers].sort((a, b) => b - a));
-  await page.getByLabel("記録の並び順").selectOption("time-desc");
+  await page.getByLabel("Record order").selectOption("time-desc");
   const times = (
     await page.locator(".record-table .record-time").allTextContents()
   ).map((v) => {
-    const m = v.match(/(\d+)時間\s*([\d.]+)分/)!;
+    const m = v.match(/(\d+)h\s*([\d.]+)m/)!;
     return Number(m[1]) * 60 + Number(m[2]);
   });
   expect(times).toEqual([...times].sort((a, b) => b - a));
   await page
-    .getByRole("button", { name: "教材未設定で絞り込む", exact: true })
+    .getByRole("button", { name: "Filter by no material", exact: true })
     .click();
   for (const cell of await page
     .locator(".record-table .record-material")
     .allTextContents())
-    expect(cell).toBe("教材未設定");
+    expect(cell).toBe("No material");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -56,22 +58,26 @@ test("新しい教材名を記録に入力し、保存後の教材フィルタ�
   page,
 }) => {
   await page.goto("/demo");
-  await page.getByRole("button", { name: "記録する", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "勉強を記録する" });
-  await dialog.getByLabel("勉強内容", { exact: true }).fill("教材つきデモ記録");
-  await dialog.getByLabel("教科", { exact: true }).selectOption("数学");
-  await dialog.getByLabel("実績時間（時間）", { exact: true }).fill("1");
-  await dialog.getByLabel("実績時間（分）", { exact: true }).fill("10");
+  await page.getByRole("button", { name: "Log study", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Log study" });
   await dialog
-    .getByLabel("教材（任意）", { exact: true })
+    .getByLabel("What you studied", { exact: true })
+    .fill("教材つきデモ記録");
+  await dialog.getByLabel("Subject", { exact: true }).selectOption("数学");
+  await dialog.getByLabel("Time studied (hours)", { exact: true }).fill("1");
+  await dialog.getByLabel("Time studied (minutes)", { exact: true }).fill("10");
+  await dialog
+    .getByLabel("Material (optional)", { exact: true })
     .fill("新しい教材（デモ）");
-  await dialog.getByRole("button", { name: "デモに追加", exact: true }).click();
+  await dialog
+    .getByRole("button", { name: "Add to demo", exact: true })
+    .click();
   // Saving closes the form at once; nothing waits on a confirmation screen.
   await expect(dialog).not.toBeVisible();
   await page
-    .getByLabel("教材", { exact: true })
+    .getByLabel("Material", { exact: true })
     .selectOption("book:新しい教材（デモ）");
   await expect(page.locator(".record-table tbody tr")).toHaveCount(1);
   await expect(page.locator(".record-table")).toContainText("教材つきデモ記録");
-  await expect(page.locator(".record-table")).toContainText("1時間 10分");
+  await expect(page.locator(".record-table")).toContainText("1h 10m");
 });

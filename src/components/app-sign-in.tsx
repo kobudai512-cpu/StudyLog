@@ -22,8 +22,8 @@ export default function AppSignIn(props: Props) {
     >
       <p>
         {props.state === "invalid"
-          ? "アプリからもう一度ログインしてください。"
-          : "Googleに移動しています…"}
+          ? "Sign in again from the app."
+          : "Taking you to Google…"}
       </p>
     </main>
   );

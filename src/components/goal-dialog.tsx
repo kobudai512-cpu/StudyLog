@@ -53,7 +53,7 @@ export default function GoalDialog({
         }}
       >
         <Target size={16} />
-        {goal?.targetMinutes ? "目標を変更" : "目標を設定"}
+        {goal?.targetMinutes ? "Edit goal" : "Set goal"}
       </button>
       <dialog
         ref={dialog}
@@ -65,12 +65,12 @@ export default function GoalDialog({
       >
         <div className="record-dialog-heading">
           <div>
-            <h2 id="goal-dialog-title">週の目標を設定</h2>
-            <p>{weekStart}からの週 · すべての教科</p>
+            <h2 id="goal-dialog-title">Set a weekly goal</h2>
+            <p>Week of {weekStart} · all subjects</p>
           </div>
           <button
             className="dialog-close"
-            aria-label="目標フォームを閉じる"
+            aria-label="Close the goal form"
             disabled={busy}
             onClick={() => dialog.current?.close()}
           >
@@ -83,16 +83,14 @@ export default function GoalDialog({
               <Check size={26} />
             </span>
             <h3>
-              {mode === "demo"
-                ? "デモの目標を更新しました"
-                : "Notionに目標を保存しました"}
+              {mode === "demo" ? "Demo goal updated" : "Goal saved to Notion"}
             </h3>
             <p>
-              今週の一歩を、少しずつ。目標は{" "}
-              {minutesLabel(Number(hours) * 60 + Number(minutes))} です。
+              One step at a time. Your goal is{" "}
+              {minutesLabel(Number(hours) * 60 + Number(minutes))}.
             </p>
             <button className="primary" onClick={() => dialog.current?.close()}>
-              閉じる
+              Close
             </button>
           </div>
         ) : (
@@ -137,7 +135,7 @@ export default function GoalDialog({
                   } catch {
                     setUncertain(true);
                     throw new Error(
-                      "通信が途切れました。再送せずNotionで目標を確認してください。",
+                      "The connection dropped. Check the goal in Notion instead of sending again.",
                     );
                   }
                   let data;
@@ -146,14 +144,12 @@ export default function GoalDialog({
                   } catch {
                     setUncertain(true);
                     throw new Error(
-                      "保存結果を確認できません。Notionで目標を確認してください。",
+                      "Could not confirm the save. Check the goal in Notion.",
                     );
                   }
                   if (!response.ok) {
                     if (data.uncertain) setUncertain(true);
-                    throw new Error(
-                      data.error || "目標を保存できませんでした。",
-                    );
+                    throw new Error(data.error || "Could not save the goal.");
                   }
                   result = data;
                 }
@@ -169,12 +165,12 @@ export default function GoalDialog({
           >
             <p className="goal-form-note">
               {mode === "demo"
-                ? "デモ用の体験です。Notionには保存されず、再読み込みで戻ります。"
-                : "このサイトで設定した目標をNotionにも保存します。"}
+                ? "Demo only. Nothing is saved to Notion, and it resets on reload."
+                : "Goals set here are saved to Notion too."}
             </p>
             <fieldset disabled={busy || uncertain}>
               <DurationInput
-                label="目標時間"
+                label="Goal"
                 hours={hours}
                 minutes={minutes}
                 onHours={setHours}
@@ -183,8 +179,8 @@ export default function GoalDialog({
               />
             </fieldset>
             <div className="record-preview">
-              <strong>自分に合ったペースで</strong>
-              <p>1分〜168時間</p>
+              <strong>Go at your own pace</strong>
+              <p>1 min – 168 h</p>
             </div>
             {error && (
               <p className="notice error" role="alert">
@@ -197,7 +193,7 @@ export default function GoalDialog({
                 target="_blank"
                 rel="noreferrer"
               >
-                Notionで確認 ↗
+                Open in Notion ↗
               </a>
               <button
                 type="submit"
@@ -205,10 +201,10 @@ export default function GoalDialog({
                 disabled={busy || uncertain}
               >
                 {busy
-                  ? "保存中…"
+                  ? "Saving…"
                   : mode === "demo"
-                    ? "デモの目標を保存"
-                    : "Notionに目標を保存"}
+                    ? "Save demo goal"
+                    : "Save to Notion"}
               </button>
             </div>
           </form>

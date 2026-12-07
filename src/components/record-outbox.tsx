@@ -6,22 +6,18 @@ import type { OutboxItem } from "@/lib/record-outbox";
 import { dismissRecord, retryRecord } from "./use-record-outbox";
 
 const LABEL: Record<OutboxItem["status"], string> = {
-  sending: "保存中",
-  waiting: "保存待ち",
-  saved: "保存済み",
-  failed: "未保存",
-  uncertain: "要確認",
+  sending: "Saving",
+  waiting: "Queued",
+  saved: "Saved",
+  failed: "Not saved",
+  uncertain: "Check",
 };
 
 // One quiet line per record that is not yet settled in Notion.
 export default function RecordOutbox({ items }: { items: OutboxItem[] }) {
   if (!items.length) return null;
   return (
-    <ul
-      className="record-outbox"
-      aria-live="polite"
-      aria-label="記録の保存状況"
-    >
+    <ul className="record-outbox" aria-live="polite" aria-label="Save status">
       {items.map((item) => (
         <li key={item.key} data-status={item.status}>
           <span className="outbox-state">
@@ -43,12 +39,12 @@ export default function RecordOutbox({ items }: { items: OutboxItem[] }) {
             )}
             {item.status === "failed" && (
               <button type="button" onClick={() => retryRecord(item.key)}>
-                <RotateCw size={12} /> 再送
+                <RotateCw size={12} /> Retry
               </button>
             )}
             {item.status === "uncertain" && (
               <a href={STUDY_LOG_URL} target="_blank" rel="noreferrer">
-                Notionで確認 <ExternalLink size={12} />
+                Open in Notion <ExternalLink size={12} />
               </a>
             )}
             {(item.status === "failed" ||
@@ -58,14 +54,14 @@ export default function RecordOutbox({ items }: { items: OutboxItem[] }) {
                 type="button"
                 aria-label={
                   item.status === "failed"
-                    ? `「${item.input.title}」を破棄`
-                    : "閉じる"
+                    ? `Discard "${item.input.title}"`
+                    : "Dismiss"
                 }
                 onClick={() => {
                   if (
                     item.status !== "failed" ||
                     window.confirm(
-                      "この記録はNotionに保存されていません。破棄しますか？",
+                      "This record is not saved to Notion. Discard it?",
                     )
                   )
                     dismissRecord(item.key);

@@ -1,14 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-  ],
+  themeColor: "#1d2232",
+  colorScheme: "dark",
 };
 export const metadata: Metadata = {
   title: "Winkle Study",
-  description: "Notionの学習記録を振り返る、あなただけの勉強ダッシュボード。",
+  description:
+    "Your personal study dashboard for the study log you keep in Notion.",
   robots: { index: false, follow: false },
 };
 export default function RootLayout({

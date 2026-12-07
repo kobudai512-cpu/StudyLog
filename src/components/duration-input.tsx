@@ -21,7 +21,7 @@ export default function DurationInput({
       <div className="duration-inputs">
         <label>
           <input
-            aria-label={`${label}（時間）`}
+            aria-label={`${label} (hours)`}
             type="number"
             min={0}
             max={maxHours}
@@ -31,11 +31,11 @@ export default function DurationInput({
             onChange={(e) => onHours(e.target.value)}
             placeholder="0"
           />
-          <span>時間</span>
+          <span>h</span>
         </label>
         <label>
           <input
-            aria-label={`${label}（分）`}
+            aria-label={`${label} (minutes)`}
             type="number"
             min={0}
             max={59}
@@ -45,7 +45,7 @@ export default function DurationInput({
             onChange={(e) => onMinutes(e.target.value)}
             placeholder="0"
           />
-          <span>分</span>
+          <span>m</span>
         </label>
       </div>
     </div>

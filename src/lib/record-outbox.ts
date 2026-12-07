@@ -66,13 +66,17 @@ export async function sendOutboxItem(
       body: JSON.stringify(item.input),
     });
   } catch {
-    return retryLater("通信できませんでした。つながり次第、自動で再送します。");
+    return retryLater(
+      "Could not connect. It will retry once you are back online.",
+    );
   }
   try {
     result = await response.json();
   } catch {
     // The same key makes a resend safe: a saved record is returned, not duplicated.
-    return retryLater("保存結果を確認できませんでした。自動で確認し直します。");
+    return retryLater(
+      "Could not confirm the save. Checking again automatically.",
+    );
   }
   if (response.ok)
     return {
@@ -92,7 +96,7 @@ export async function sendOutboxItem(
       status: "uncertain",
       error:
         result.error ||
-        "保存されたか確認できません。重複を避けるため、Notionで確認してください。",
+        "Could not tell whether it saved. Check Notion to avoid a duplicate.",
     };
   if (response.status === 429) {
     const seconds = Number(response.headers.get("retry-after")) || 10;
@@ -106,15 +110,15 @@ export async function sendOutboxItem(
     };
   }
   if (response.status >= 500 && response.status !== 503)
-    return retryLater(result.error || "サーバーで保存できませんでした。");
+    return retryLater(result.error || "The server could not save it.");
   return {
     ...item,
     attempts,
     status: "failed",
     error:
       response.status === 401
-        ? "ログインが切れました。ログインし直してから再送してください。"
-        : result.error || "保存できませんでした。",
+        ? "You were signed out. Sign in again, then retry."
+        : result.error || "Could not save.",
   };
 }
 

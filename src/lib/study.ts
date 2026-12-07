@@ -40,22 +40,23 @@ export type StudyResponse = Snapshot & {
 export type Period = "today" | "week" | "month" | "custom";
 export type Range = { start: string; end: string };
 
+// Soft pastels that sit on the navy background next to the sand accent.
 export const SUBJECT_COLORS: Record<string, string> = {
-  数学: "light-dark(#4f83c4, #8aafcb)",
-  英語: "light-dark(#9782c7, #af9fc5)",
-  国語: "light-dark(#d47c8b, #d19caa)",
-  化学: "light-dark(#53a68d, #87b8a4)",
-  物理: "light-dark(#d69a52, #d2ad7c)",
-  世界史: "light-dark(#a78367, #b99585)",
-  地理: "light-dark(#b2a241, #b9bd85)",
-  その他: "light-dark(#788493, #98a6b0)",
-  未分類: "light-dark(#9aa2ac, #b7b7b7)",
+  数学: "#8fb3e6",
+  英語: "#b9a2e6",
+  国語: "#ee9bab",
+  化学: "#7fd0b4",
+  物理: "#eeb685",
+  世界史: "#d8aa9c",
+  地理: "#cfc583",
+  その他: "#9ba7c0",
+  未分類: "#7c879f",
 };
 export function subjectColor(subject: string) {
   if (SUBJECT_COLORS[subject]) return SUBJECT_COLORS[subject];
   let hash = 0;
   for (const c of subject) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
-  return `light-dark(hsl(${hash % 360} 38% 48%), hsl(${hash % 360} 26% 68%))`;
+  return `hsl(${hash % 360} 55% 74%)`;
 }
 export function tokyoDate(value: Date | string = new Date()): string {
   const date = typeof value === "string" ? new Date(value) : value;
@@ -98,11 +99,11 @@ export function daysInRange(range: Range) {
     !validDate(range.end) ||
     range.end < range.start
   )
-    throw new Error("開始日と終了日を確認してください。");
+    throw new Error("Check the start and end dates.");
   const count =
     Math.round((Date.parse(range.end) - Date.parse(range.start)) / 86400000) +
     1;
-  if (count > 366) throw new Error("表示期間は366日以内で指定してください。");
+  if (count > 366) throw new Error("Choose a period of 366 days or less.");
   return Array.from({ length: count }, (_, i) => addDays(range.start, i));
 }
 export function periodRange(
@@ -111,7 +112,7 @@ export function periodRange(
   custom?: Range,
 ): Range {
   if (period === "custom") {
-    if (!custom) throw new Error("期間を指定してください。");
+    if (!custom) throw new Error("Choose a period.");
     daysInRange(custom);
     return custom;
   }
@@ -126,7 +127,7 @@ export function periodRange(
   };
 }
 export const minutesLabel = (n: number) =>
-  `${Math.floor(n / 60)}時間 ${Number((n % 60).toFixed(1))}分`;
+  `${Math.floor(n / 60)}h ${Number((n % 60).toFixed(1))}m`;
 export function uniqueRecords(records: StudyRecord[]) {
   const map = new Map<string, StudyRecord>();
   for (const r of records)

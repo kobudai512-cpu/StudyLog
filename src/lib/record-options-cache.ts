@@ -33,7 +33,7 @@ export function refreshRecordOptions(): Promise<RecordOptions> {
       const response = await fetch("/api/records", { cache: "no-store" });
       const result = await response.json();
       if (!response.ok)
-        throw new Error(result.error || "入力項目を取得できませんでした。");
+        throw new Error(result.error || "Could not load the form fields.");
       remember(result);
       return result as RecordOptions;
     } finally {

@@ -7,7 +7,7 @@ import { appScheme, handoffCode, validChallenge } from "@/lib/app-auth";
 import AppSignIn from "@/components/app-sign-in";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "アプリにログイン | Winkle Study",
+  title: "Sign in to the app | Winkle Study",
   referrer: "no-referrer",
   robots: { index: false, follow: false, noarchive: true },
 };
