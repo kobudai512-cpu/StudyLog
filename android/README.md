@@ -46,3 +46,9 @@ The existing launcher activity now routes MAIN/LAUNCHER intents to the fixed stu
 ## 1.5.0
 
 Black/white widget with only TODAY and WEEK. Numerals use the bundled Doto dot-matrix font (SIL OFL 1.1, `app/src/main/assets/Doto-OFL.txt`; static wght 800 / ROND 100 instance, Latin subset). RemoteViews cannot load app fonts, so numerals are drawn as small ALPHA_8 bitmaps and tinted by the day/night `ink` color. The weekly goal and progress bar are removed. Refresh: 15-minute periodic job, expedited manual refresh with a forced server read. Package, signing and pairing storage are unchanged.
+
+## 2.0.0
+
+The app is now the study site itself, not a launcher for a browser/PWA. MainActivity hosts the site in a full-screen WebView (no URL bar, black/white system bars following day/night, splash held until the first page frame, back navigation inside the page history, offline screen with retry). Links to other sites and the APK download open in the browser.
+
+Sign-in: Google blocks OAuth inside WebViews, so any navigation to `/api/auth/signin` or `accounts.google.com` opens `/app/sign-in?challenge=…` in a Custom Tab. The app keeps a random verifier (SHA-256 → challenge). After Google sign-in the page redirects to `winkle-study://auth?code=…`; the code is a 5-minute NextAuth-encrypted token (separate salt, so it is never a valid session) bound to the challenge. The app POSTs code + verifier to `/api/app/session`, receives a normal NextAuth session cookie and sets it in the WebView. When the widget is not yet paired, the same call issues a widget key, so the widget connects without copying a key. Manual key entry remains in SetupActivity (launcher long-press → ウィジェット設定). The web PWA manifest was removed.

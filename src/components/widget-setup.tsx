@@ -79,7 +79,7 @@ export default function WidgetSetup({
           Download the Android app
         </a>
         <p className="widget-note">
-          Version 1.4.0 · distributed only from this site.
+          Version 2.0.0 · distributed only from this site.
         </p>
       </section>
       <section>
@@ -96,7 +96,8 @@ export default function WidgetSetup({
       <section>
         <h2>2. Connect it to your study log</h2>
         <p>
-          Create a key, long-press the app icon, open the widget settings
+          Signing in from the app connects it automatically. To connect by hand,
+          create a key, long-press the app icon, open the widget settings
           (ウィジェット設定) and paste it in. Only this week&apos;s study time
           and goal are shared, never your records or Notion credentials.
         </p>
