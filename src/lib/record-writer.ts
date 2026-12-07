@@ -5,6 +5,7 @@ import {
   createNotionRecord,
   recordSchema,
   writingEnabled,
+  type RecordSchema,
 } from "./notion-write";
 import {
   parseRecordInput,
@@ -33,7 +34,9 @@ export async function submitRecord(
   value: unknown,
   key: string,
   store: CacheStore = configuredStore("record-submissions"),
-  schemaLoad = recordSchema,
+  schemaLoad: (options?: {
+    fresh?: boolean;
+  }) => Promise<RecordSchema> = recordSchema,
   create = createNotionRecord,
 ): Promise<CreatedRecord> {
   if (!writingEnabled())
@@ -91,7 +94,14 @@ export async function submitRecord(
         429,
         3600,
       );
-    const schema = await schemaLoad();
+    let schema = await schemaLoad();
+    // A cached schema may predate a change in Notion: confirm before rejecting.
+    if (
+      !schema.subjects.includes(input.subject) ||
+      (input.unit && !schema.hasUnit) ||
+      (input.material && !schema.bindings.material)
+    )
+      schema = await schemaLoad({ fresh: true });
     if (!schema.subjects.includes(input.subject))
       throw new RecordError(
         "教科の選択肢が変わりました。フォームを開き直してください。",

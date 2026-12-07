@@ -2656,3 +2656,83 @@ footer {
     padding-inline: 6px;
   }
 }
+/* Records being saved in the background: one quiet line each. */
+.record-outbox {
+  list-style: none;
+  margin: -12px 0 20px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.record-outbox li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+.outbox-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 64px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.record-outbox li[data-status="saved"] .outbox-state {
+  color: var(--muted);
+  font-weight: 400;
+}
+.record-outbox li[data-status="failed"] .outbox-state,
+.record-outbox li[data-status="uncertain"] .outbox-state {
+  color: var(--rose);
+}
+.outbox-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outbox-error {
+  flex-basis: 100%;
+  order: 3;
+  overflow-wrap: anywhere;
+}
+.outbox-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.outbox-actions a,
+.outbox-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 4px;
+  background: none;
+  color: var(--ink);
+  font-size: 12px;
+}
+.outbox-spinner {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: outbox-spin 0.8s linear infinite;
+}
+@keyframes outbox-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .outbox-spinner {
+    animation: none;
+  }
+}

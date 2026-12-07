@@ -86,3 +86,27 @@ describe("永続キャッシュ・同期", () => {
     await second!();
   });
 });
+
+describe("古いデータを先に返す同期", () => {
+  it("5分経過したデータを即座に返し、更新は後で行う", async () => {
+    const s = await store();
+    const unlock = await s.lock();
+    const old = result();
+    old.snapshot.syncedAt = "2026-01-01T00:00:00Z";
+    await s.write(old);
+    await unlock!();
+    const load = vi.fn().mockResolvedValue(result());
+    const tasks: (() => Promise<unknown>)[] = [];
+    const a = await synchronize(false, s, load, (t) => tasks.push(t));
+    expect(a).toMatchObject({
+      refreshing: true,
+      syncedAt: old.snapshot.syncedAt,
+    });
+    expect(load).not.toHaveBeenCalled();
+    await tasks[0]();
+    expect(load).toHaveBeenCalledTimes(1);
+    const b = await synchronize(false, s, load, (t) => tasks.push(t));
+    expect(b.refreshing).toBeUndefined();
+    expect(tasks).toHaveLength(1);
+  });
+});

@@ -33,6 +33,14 @@ import {
 import { HourlyChart, StudyCalendar, WeeklyGoal } from "./study-features";
 import { shiftedWeek } from "@/lib/study-features";
 import RecordDialog from "./record-dialog";
+import RecordOutbox from "./record-outbox";
+import {
+  onRecordSaved,
+  reconcileRecords,
+  useRecordOutbox,
+} from "./use-record-outbox";
+import { visibleRecords } from "@/lib/record-outbox";
+import { clearRecordOptions } from "@/lib/record-options-cache";
 import MaterialRanking from "./material-ranking";
 import { filterMaterial } from "@/lib/materials";
 import ShareDialog from "./share-dialog";
@@ -47,6 +55,26 @@ import {
   type Period,
   type StudyResponse,
 } from "@/lib/study";
+
+// The last synced data is kept on this device so the dashboard paints at
+// once on the next visit, then updates when the server answers.
+const SNAPSHOT_KEY = "winkle-study:snapshot:v1";
+function cachedSnapshot(): StudyResponse | null {
+  try {
+    const raw = localStorage.getItem(SNAPSHOT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+function clearDeviceCache() {
+  try {
+    localStorage.removeItem(SNAPSHOT_KEY);
+  } catch {
+    /* Nothing stored. */
+  }
+  clearRecordOptions();
+}
 
 type Props = {
   mode: "demo" | "live";
@@ -75,8 +103,11 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
   const [weekOffset, setWeekOffset] = useState(0);
   const [calendarMonth, setCalendarMonth] = useState("");
   const canRead = mode === "demo" || authenticated;
+  const outbox = useRecordOutbox();
   const load = useCallback(
-    async (force = false, signal?: AbortSignal) => {
+    async (force = false, signal?: AbortSignal, followUp = 0) => {
+      if (mode === "live" && followUp === 0)
+        setData((current) => current ?? cachedSnapshot());
       setLoading(true);
       setError("");
       const day = tokyoDate();
@@ -92,10 +123,26 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
             signal,
           });
           const result = await response.json();
-          if (response.status === 401) setData(null);
+          if (response.status === 401) {
+            setData(null);
+            clearDeviceCache();
+          }
           if (!response.ok)
             throw new Error(result.error || "Could not load data.");
           setData(result);
+          try {
+            localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(result));
+          } catch {
+            /* Storage full or unavailable: only the next start is slower. */
+          }
+          // The server answered from cache and is fetching Notion now.
+          if (result.refreshing && followUp < 3)
+            setTimeout(
+              () => {
+                if (!signal?.aborted) void load(false, signal, followUp + 1);
+              },
+              3000 + followUp * 2000,
+            );
         }
       } catch (e) {
         if (!signal?.aborted)
@@ -109,21 +156,36 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
   useEffect(() => {
     if (!canRead) return;
     const controller = new AbortController();
-    // Initial network subscription: loading state intentionally accompanies the request.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load(false, controller.signal);
     const timer = setInterval(
       () => void load(false, controller.signal),
       300000,
     );
+    const stopSaved = onRecordSaved(() => void load(false, controller.signal));
     return () => {
       controller.abort();
       clearInterval(timer);
+      stopSaved();
     };
   }, [canRead, load]);
+  const syncedIds = useMemo(
+    () => new Set((data?.records ?? []).map((r) => r.id)),
+    [data],
+  );
+  useEffect(() => {
+    if (mode === "live" && data) reconcileRecords(syncedIds);
+  }, [mode, data, syncedIds]);
+  // Records still on their way to Notion are shown and counted right away.
+  const allRecords = useMemo(
+    () =>
+      mode === "live"
+        ? [...visibleRecords(outbox, syncedIds), ...(data?.records ?? [])]
+        : (data?.records ?? []),
+    [mode, outbox, syncedIds, data],
+  );
   const baseRecords = useMemo(
-    () => (scenario === "empty" ? [] : (data?.records ?? [])),
-    [data, scenario],
+    () => (scenario === "empty" ? [] : allRecords),
+    [allRecords, scenario],
   );
   const records = useMemo(
     () => filterMaterial(baseRecords, material),
@@ -131,14 +193,12 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
   );
   const materials = [
     ...new Set(
-      (data?.records ?? [])
-        .map((r) => r.material)
-        .filter((m): m is string => Boolean(m)),
+      allRecords.map((r) => r.material).filter((m): m is string => Boolean(m)),
     ),
   ].sort((a, b) => a.localeCompare(b, "ja"));
   const subjects = useMemo(
-    () => [...new Set((data?.records ?? []).map((r) => r.subject))].sort(),
-    [data],
+    () => [...new Set(allRecords.map((r) => r.subject))].sort(),
+    [allRecords],
   );
   let rangeError = "";
   let range = { start: today, end: today };
@@ -273,7 +333,13 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
         <header className="study-header">
           <div className="study-account">
             <Link href="/widget">Phone widget</Link>
-            <button className="logout" onClick={() => void signOut()}>
+            <button
+              className="logout"
+              onClick={() => {
+                clearDeviceCache();
+                void signOut();
+              }}
+            >
               <LogOut size={15} />
               Sign out
             </button>
@@ -302,12 +368,12 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                           }
                         : current,
                     );
-                  else void load(false);
                 }}
               />
             </div>
           )}
         </div>
+        {mode === "live" && canRead && <RecordOutbox items={outbox} />}
         {mode === "demo" && (
           <div className="demo-banner">
             <div>

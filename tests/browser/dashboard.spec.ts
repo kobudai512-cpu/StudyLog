@@ -35,7 +35,9 @@ test("Notion目標の表示・週移動・カレンダーから1日と時間帯�
   await expect(page.locator(".calendar-navigation strong")).not.toHaveText(
     month,
   );
-  await page.getByRole("button", { name: "Current month", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Current month", exact: true })
+    .click();
   await expect(page.locator(".calendar-navigation strong")).toHaveText(month);
   await page.locator(".calendar-day.has-record").first().click();
   await expect(
@@ -181,10 +183,7 @@ test("記録ポップアップ・デモ保存・閉じる操作", async ({ page 
   await dialog
     .getByRole("button", { name: "Add to demo", exact: true })
     .click();
-  await expect(
-    dialog.getByRole("heading", { name: "Added to the demo" }),
-  ).toBeVisible();
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).not.toBeVisible();
   await expect(page.locator(".record-table")).toContainText(
     "GUIからの架空の記録",
   );
