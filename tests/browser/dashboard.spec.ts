@@ -181,10 +181,7 @@ test("記録ポップアップ・デモ保存・閉じる操作", async ({
     animations: "disabled",
   });
   await dialog.getByRole("button", { name: "デモに追加", exact: true }).click();
-  await expect(
-    dialog.getByRole("heading", { name: "デモに追加しました" }),
-  ).toBeVisible();
-  await dialog.getByRole("button", { name: "閉じる", exact: true }).click();
+  await expect(dialog).not.toBeVisible();
   await expect(page.locator(".record-table")).toContainText(
     "GUIからの架空の記録",
   );
