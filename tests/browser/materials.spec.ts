@@ -66,10 +66,8 @@ test("新しい教材名を記録に入力し、保存後の教材フィルタ�
     .getByLabel("教材（任意）", { exact: true })
     .fill("新しい教材（デモ）");
   await dialog.getByRole("button", { name: "デモに追加", exact: true }).click();
-  await expect(
-    dialog.getByText("デモに追加しました", { exact: true }),
-  ).toBeVisible();
-  await dialog.getByRole("button", { name: "閉じる", exact: true }).click();
+  // Saving closes the form at once; nothing waits on a confirmation screen.
+  await expect(dialog).not.toBeVisible();
   await page
     .getByLabel("教材", { exact: true })
     .selectOption("book:新しい教材（デモ）");

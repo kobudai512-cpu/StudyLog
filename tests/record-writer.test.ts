@@ -40,12 +40,10 @@ function fixture() {
     },
   };
   const load = vi.fn().mockResolvedValue(schema);
-  const create = vi
-    .fn()
-    .mockResolvedValue({
-      id: "notion-id",
-      notionUrl: "https://app.notion.com/p/notion-id",
-    });
+  const create = vi.fn().mockResolvedValue({
+    id: "notion-id",
+    notionUrl: "https://app.notion.com/p/notion-id",
+  });
   return { store, load, create };
 }
 afterEach(() => {
@@ -160,5 +158,17 @@ describe("記録入力と安全な保存", () => {
       submitRecord({ ...input, unit: "単元" }, key, f.store, f.load, f.create),
     ).rejects.toThrow();
     expect(f.create).not.toHaveBeenCalled();
+  });
+  it("キャッシュした教科に無い場合だけNotionから取り直して保存", async () => {
+    vi.stubEnv("NOTION_WRITE_ENABLED", "true");
+    const f = fixture();
+    f.load
+      .mockResolvedValueOnce({ ...schema, subjects: [] })
+      .mockResolvedValueOnce(schema);
+    await expect(
+      submitRecord(input, key, f.store, f.load, f.create),
+    ).resolves.toMatchObject({ id: "notion-id" });
+    expect(f.load).toHaveBeenNthCalledWith(2, { fresh: true });
+    expect(f.create).toHaveBeenCalledTimes(1);
   });
 });

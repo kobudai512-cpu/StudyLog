@@ -1,6 +1,9 @@
 import { authorized } from "@/lib/auth";
 import { sameOrigin } from "@/lib/auth-policy";
+import { after } from "next/server";
 import { SyncError, synchronize } from "@/lib/sync";
+import { configuredStore } from "@/lib/store";
+import { fetchNotion } from "@/lib/notion";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -15,7 +18,13 @@ function json(body: unknown, status = 200, retryAfter?: number) {
 }
 async function run(force: boolean) {
   try {
-    return json(await synchronize(force));
+    return json(
+      force
+        ? await synchronize(true)
+        : await synchronize(false, configuredStore(), fetchNotion, (task) =>
+            after(task),
+          ),
+    );
   } catch (e) {
     return json(
       {
