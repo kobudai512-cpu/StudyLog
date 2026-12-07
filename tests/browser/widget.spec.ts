@@ -2,10 +2,10 @@ import { test, expect } from "@playwright/test";
 test("スマホ連携の案内・認証保護・APK配布", async ({ page, request }) => {
   await page.goto("/widget");
   await expect(
-    page.getByRole("heading", { name: "スマホ連携" }),
+    page.getByRole("heading", { name: "Phone widget" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "ログインして連携する" }),
+    page.getByRole("button", { name: "Sign in to connect" }),
   ).toBeVisible();
   expect(
     await page.evaluate(

@@ -33,15 +33,15 @@ export default function ShareDialog({ demo = false }: { demo?: boolean }) {
         });
         const result = await response.json();
         if (!response.ok)
-          throw new Error(result.error || "共有設定を取得できませんでした。");
+          throw new Error(result.error || "Could not load sharing settings.");
         setSettings(result);
       }
       if (method === "DELETE")
-        setMessage("共有を停止しました。以前のリンクは使えません。");
-      if (method === "POST") setMessage("閲覧専用リンクを作成しました。");
+        setMessage("Sharing stopped. The old link no longer works.");
+      if (method === "POST") setMessage("Read-only link created.");
     } catch (err) {
       setSettings(null);
-      setError(err instanceof Error ? err.message : "接続を確認してください。");
+      setError(err instanceof Error ? err.message : "Check your connection.");
     } finally {
       sending.current = false;
       setBusy(false);
@@ -59,7 +59,7 @@ export default function ShareDialog({ demo = false }: { demo?: boolean }) {
         }}
       >
         <Share2 size={16} />
-        {demo ? "共有を試す" : "共有"}
+        {demo ? "Try sharing" : "Share"}
       </button>
       <dialog
         ref={dialog}
@@ -71,11 +71,11 @@ export default function ShareDialog({ demo = false }: { demo?: boolean }) {
       >
         <div className="record-dialog-heading">
           <div>
-            <h2 id="share-dialog-title">閲覧専用リンク</h2>
+            <h2 id="share-dialog-title">Read-only link</h2>
           </div>
           <button
             className="dialog-close"
-            aria-label="共有設定を閉じる"
+            aria-label="Close sharing settings"
             disabled={busy}
             onClick={() => dialog.current?.close()}
           >
@@ -83,20 +83,23 @@ export default function ShareDialog({ demo = false }: { demo?: boolean }) {
           </button>
         </div>
         {demo && (
-          <p className="notice">
-            デモ用のお試しです。実際の学習データは共有されません。
-          </p>
+          <p className="notice">Demo only. No real study data is shared.</p>
         )}
         <div className="share-scope">
-          <strong>共有するもの</strong>
-          <p>各記録の日付・教科・学習時間・勉強内容・教材名・単元・メモ、教科別の内訳・カレンダー・週の目標・達成率・目標メモ</p>
-          <strong>自分だけに残すもの</strong>
-          <p>Notionへのリンク</p>
+          <strong>Shared</strong>
+          <p>
+            Each record&apos;s date, subject, time, title, material, unit and
+            memo; the subject breakdown, calendar, weekly goal, progress and
+            goal memo
+          </p>
+          <strong>Kept private</strong>
+          <p>Links to Notion</p>
         </div>
         <p className="goal-form-note">
-          リンクを知っている人はログインなしで閲覧できます。転送された相手も見られます。記録や目標の変更はできません。
+          Anyone with the link can view without signing in, including people it
+          is forwarded to. They can&apos;t change records or goals.
         </p>
-        {busy && <p role="status">共有設定を確認しています…</p>}
+        {busy && <p role="status">Loading sharing settings…</p>}
         {settings && (
           <>
             <p className="share-state">
@@ -104,12 +107,12 @@ export default function ShareDialog({ demo = false }: { demo?: boolean }) {
                 className={settings.enabled ? "share-dot enabled" : "share-dot"}
               />
               {settings.enabled
-                ? "リンクを知っている人に共有中"
-                : "共有はオフです"}
+                ? "Shared with anyone who has the link"
+                : "Sharing is off"}
             </p>
             {url && (
               <div className="share-url">
-                <label htmlFor="share-url">閲覧専用URL</label>
+                <label htmlFor="share-url">Read-only URL</label>
                 <input
                   id="share-url"
                   readOnly
@@ -123,27 +126,26 @@ export default function ShareDialog({ demo = false }: { demo?: boolean }) {
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(url);
-                        setMessage("リンクをコピーしました。");
+                        setMessage("Link copied.");
                       } catch {
-                        setError(
-                          "コピーできませんでした。URLを選択してコピーしてください。",
-                        );
+                        setError("Could not copy. Select the URL and copy it.");
                       }
                     }}
                   >
                     <Copy size={15} />
-                    リンクをコピー
+                    Copy link
                   </button>
                   <a href={settings.path!} target="_blank" rel="noreferrer">
                     <Link2 size={15} />
-                    表示を確認 ↗
+                    Preview ↗
                   </a>
                 </div>
               </div>
             )}
             {settings.enabled && !url && (
               <p className="notice">
-                現在のリンクを取得できません。リンクを作り直すか、共有を停止できます。
+                The current link can&apos;t be shown. Make a new link or stop
+                sharing.
               </p>
             )}
             <div className="share-manage">
@@ -152,9 +154,7 @@ export default function ShareDialog({ demo = false }: { demo?: boolean }) {
                 disabled={busy}
                 onClick={() => void load("POST")}
               >
-                {settings.enabled
-                  ? "新しいリンクに作り直す"
-                  : "閲覧専用リンクを作成"}
+                {settings.enabled ? "Make a new link" : "Create read-only link"}
               </button>
               {settings.enabled && (
                 <button
@@ -162,13 +162,14 @@ export default function ShareDialog({ demo = false }: { demo?: boolean }) {
                   disabled={busy}
                   onClick={() => void load("DELETE")}
                 >
-                  共有を停止
+                  Stop sharing
                 </button>
               )}
             </div>
             {settings.enabled && (
               <p className="goal-form-note">
-                作り直すと、以前のリンクは使えなくなります。共有ページは自動で更新されます。
+                A new link replaces the old one. The shared page updates on its
+                own.
               </p>
             )}
           </>
@@ -181,7 +182,7 @@ export default function ShareDialog({ demo = false }: { demo?: boolean }) {
               disabled={busy}
               onClick={() => void load("GET")}
             >
-              設定を再取得
+              Reload settings
             </button>
           </div>
         )}

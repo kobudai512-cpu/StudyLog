@@ -16,7 +16,6 @@ import {
   Eye,
   Leaf,
   RefreshCw,
-  BookOpen,
   Target,
 } from "lucide-react";
 import {
@@ -61,7 +60,7 @@ export default function SharedDashboard({
         const result = await response.json();
         if (!response.ok) {
           setData(null);
-          throw new Error(result.error || "共有データを取得できませんでした。");
+          throw new Error(result.error || "Could not load the shared data.");
         }
         setData(result);
         setError("");
@@ -69,7 +68,7 @@ export default function SharedDashboard({
         if (!controller.signal.aborted) {
           setData(null);
           setError(
-            err instanceof Error ? err.message : "接続を確認してください。",
+            err instanceof Error ? err.message : "Check your connection.",
           );
         }
       } finally {
@@ -118,59 +117,47 @@ export default function SharedDashboard({
   return (
     <div className="shared-shell">
       <header className="shared-header">
-        <a
-          className="brand"
-          href={sample ? "/demo/share" : "#"}
-          aria-label="Winkle Study"
-        >
-          <span className="brand-icon">
-            <BookOpen size={21} />
-          </span>
-          <span>
-            Winkle<span className="brand-sub">Study</span>
-          </span>
-        </a>
         <span className="shared-badge">
           <Eye size={15} />
-          閲覧専用
+          Read-only
         </span>
       </header>
       <main>
-        <h1>学習レポート</h1>
+        <h1>Study report</h1>
         <div className="shared-notice">
           <Leaf size={18} />
           <span>
             {sample
-              ? "デモの共有ページです。実際の学習データではありません。"
-              : "学習記録は閲覧専用です。"}
+              ? "Demo share page. This is not real study data."
+              : "This study log is read-only."}
           </span>
         </div>
         {error && (
           <div className="notice error" role="alert">
-            <h2>共有ページを表示できません</h2>
+            <h2>Can&apos;t show this shared page</h2>
             <p>{error}</p>
-            <p>共有した人にリンクを確認してください。</p>
+            <p>Ask the person who shared it to check the link.</p>
             <button
               className="refresh-button"
               onClick={() => window.location.reload()}
             >
-              再読み込み
+              Reload
             </button>
           </div>
         )}
         {loading && !data && !error && (
           <div className="loading-state" role="status">
             <RefreshCw className="spinning" />
-            学習サマリーを読み込んでいます…
+            Loading the study summary…
           </div>
         )}
         {data && week && allWeek && (
           <>
-            <section className="shared-controls" aria-label="表示条件">
+            <section className="shared-controls" aria-label="Filters">
               <div className="week-navigation">
                 <button
                   className="refresh-button"
-                  aria-label="前の週"
+                  aria-label="Previous week"
                   onClick={() => setOffset((v) => v - 1)}
                 >
                   <ChevronLeft size={17} />
@@ -180,7 +167,7 @@ export default function SharedDashboard({
                 </strong>
                 <button
                   className="refresh-button"
-                  aria-label="次の週"
+                  aria-label="Next week"
                   disabled={offset === 0}
                   onClick={() => setOffset((v) => Math.min(0, v + 1))}
                 >
@@ -191,18 +178,18 @@ export default function SharedDashboard({
                     className="refresh-button"
                     onClick={() => setOffset(0)}
                   >
-                    今週へ戻る
+                    Back to this week
                   </button>
                 )}
               </div>
               <label>
-                教科{" "}
+                Subject{" "}
                 <select
-                  aria-label="教科"
+                  aria-label="Subject"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                 >
-                  <option value="all">すべての教科</option>
+                  <option value="all">All subjects</option>
                   {[...new Set(records.map((r) => r.subject))]
                     .sort()
                     .map((s) => (
@@ -211,37 +198,39 @@ export default function SharedDashboard({
                 </select>
               </label>
             </section>
-            <section className="shared-stats" aria-label="週のサマリー">
+            <section className="shared-stats" aria-label="Week summary">
               <article className="stat-card featured">
                 <div className="stat-label">
-                  <span>{offset === 0 ? "今週" : "表示週"}の学習時間</span>
+                  <span>
+                    {offset === 0 ? "This week" : "Selected week"} · Study time
+                  </span>
                   <Clock3 size={18} />
                 </div>
                 <div className="shared-total">{minutesLabel(week.total)}</div>
-                <p>{subject === "all" ? "すべての教科" : subject}</p>
+                <p>{subject === "all" ? "All subjects" : subject}</p>
               </article>
               <article className="stat-card">
-                <div className="stat-label">記録のある日</div>
+                <div className="stat-label">Days studied</div>
                 <div className="shared-total">
                   {week.recordedDays}
-                  <small>日</small>
+                  <small> days</small>
                 </div>
-                <p>月曜日から{offset === 0 ? "今日" : "日曜日"}まで</p>
+                <p>Monday to {offset === 0 ? "today" : "Sunday"}</p>
               </article>
             </section>
-            <section className="panel goal-panel" aria-label="週の目標">
+            <section className="panel goal-panel" aria-label="Weekly goal">
               <div className="panel-heading">
                 <div>
                   <h3>
                     <Target size={18} />
-                    週の目標
+                    Weekly goal
                   </h3>
-                  <p>すべての教科の合計で計算</p>
+                  <p>Counts all subjects</p>
                 </div>
               </div>
               <div className="goal-body">
                 {goal?.memo && (
-                  <p className="shared-memo">目標メモ：{goal.memo}</p>
+                  <p className="shared-memo">Goal memo: {goal.memo}</p>
                 )}
                 {target && percent !== null ? (
                   <div className="goal-result">
@@ -252,27 +241,30 @@ export default function SharedDashboard({
                       </span>
                     </div>
                     <progress
-                      aria-label="週の目標達成率"
+                      aria-label="Weekly goal progress"
                       max={100}
                       value={Math.min(100, percent)}
                     />
                     <p>
                       {percent >= 100
-                        ? "この週の目標を達成しました！"
-                        : `目標まであと ${minutesLabel(Math.max(0, target - allWeek.total))}`}
+                        ? "Goal reached this week!"
+                        : `${minutesLabel(Math.max(0, target - allWeek.total))} to go`}
                     </p>
                   </div>
                 ) : (
-                  <p>この週の目標は未設定、または現在表示できません。</p>
+                  <p>
+                    No goal is set for this week, or it can&apos;t be shown
+                    right now.
+                  </p>
                 )}
               </div>
             </section>
             <div className="shared-chart-grid">
-              <section className="panel" aria-label="日々の学習時間">
+              <section className="panel" aria-label="Daily study time">
                 <div className="panel-heading">
                   <div>
-                    <h3>日々の学習時間</h3>
-                    <p>表示している週 · 単位：分</p>
+                    <h3>Daily study time</h3>
+                    <p>Selected week · minutes</p>
                   </div>
                 </div>
                 <div className="chart-container">
@@ -307,8 +299,8 @@ export default function SharedDashboard({
               <section className="panel">
                 <div className="panel-heading">
                   <div>
-                    <h3>教科のバランス</h3>
-                    <p>表示している週</p>
+                    <h3>By subject</h3>
+                    <p>Selected week</p>
                   </div>
                 </div>
                 <div className="shared-subjects">
@@ -321,20 +313,20 @@ export default function SharedDashboard({
                         </span>
                         <strong>{minutesLabel(s.minutes)}</strong>
                         <progress
-                          aria-label={`${s.name}の割合`}
+                          aria-label={`Share of ${s.name}`}
                           max={100}
                           value={s.share}
                         />
                       </div>
                     ))
                   ) : (
-                    <p>この週の記録はまだありません。</p>
+                    <p>No records this week yet.</p>
                   )}
                 </div>
               </section>
             </div>
-            <section className="panel shared-day" aria-label="個別の勉強ログ">
-              <h3>個別の勉強ログ</h3>
+            <section className="panel shared-day" aria-label="Study log">
+              <h3>Study log</h3>
               {entries.length ? (
                 <ul className="shared-log-list">
                   {entries.map((entry, index) => (
@@ -343,7 +335,7 @@ export default function SharedDashboard({
                         {entry.date} · {entry.subject} ·{" "}
                         {minutesLabel(entry.durationMinutes)}
                       </small>
-                      <strong>{entry.title || "学習記録"}</strong>
+                      <strong>{entry.title || "Study record"}</strong>
                       {(entry.material || entry.unit) && (
                         <span>
                           {[entry.material, entry.unit]
@@ -352,13 +344,13 @@ export default function SharedDashboard({
                         </span>
                       )}
                       {entry.memo && (
-                        <span className="shared-memo">メモ：{entry.memo}</span>
+                        <span className="shared-memo">Memo: {entry.memo}</span>
                       )}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p>この週の表示条件に合う記録はありません。</p>
+                <p>No records match these filters this week.</p>
               )}
             </section>
             <StudyCalendar
@@ -373,14 +365,14 @@ export default function SharedDashboard({
             {daily && (
               <section
                 className="panel shared-day"
-                aria-label="選択日の学習時間"
+                aria-label="Study time on the selected day"
               >
-                <h3>{selectedDay} の学習時間</h3>
+                <h3>{selectedDay} · Study time</h3>
                 <strong>{minutesLabel(daily.total)}</strong>
                 <p>
                   {daily.recordedDays
-                    ? "教科別の合計"
-                    : "この日の記録はありません。"}
+                    ? "Total by subject"
+                    : "No records on this day."}
                 </p>
                 {daily.breakdown.map((s) => (
                   <p key={s.name}>
@@ -391,10 +383,10 @@ export default function SharedDashboard({
             )}
             <p className="sync-line">
               {data.stale
-                ? "前回取得できたデータを表示しています。"
-                : "自動で表示を更新します。"}{" "}
-              最終同期：
-              {new Intl.DateTimeFormat("ja-JP", {
+                ? "Showing the last synced data."
+                : "Updates automatically."}{" "}
+              Last synced{" "}
+              {new Intl.DateTimeFormat("en-GB", {
                 dateStyle: "short",
                 timeStyle: "short",
                 timeZone: "Asia/Tokyo",
@@ -403,11 +395,7 @@ export default function SharedDashboard({
           </>
         )}
         <footer>
-          <span>
-            <BookOpen size={14} />
-            Winkle Study
-          </span>
-          <span>閲覧専用の学習レポート</span>
+          <span>Read-only study report</span>
         </footer>
       </main>
     </div>

@@ -7,33 +7,37 @@ test("共有設定のデモでリンク作成・停止を試せる", async ({ pa
     if (request.url().includes("/api/share")) calls.push(request.url());
   });
   await page.goto("/demo");
-  await page.getByRole("button", { name: "共有を試す", exact: true }).click();
+  await page.getByRole("button", { name: "Try sharing", exact: true }).click();
   const dialog = page.getByRole("dialog", {
-    name: "閲覧専用リンク",
+    name: "Read-only link",
     exact: true,
   });
   await expect(
-    dialog.getByText("共有はオフです", { exact: true }),
+    dialog.getByText("Sharing is off", { exact: true }),
   ).toBeVisible();
   await dialog
-    .getByRole("button", { name: "閲覧専用リンクを作成", exact: true })
+    .getByRole("button", { name: "Create read-only link", exact: true })
     .click();
-  await expect(dialog.getByLabel("閲覧専用URL")).toHaveValue(/\/demo\/share$/);
+  await expect(dialog.getByLabel("Read-only URL")).toHaveValue(
+    /\/demo\/share$/,
+  );
   await expect(
-    dialog.getByRole("button", { name: "リンクをコピー", exact: true }),
+    dialog.getByRole("button", { name: "Copy link", exact: true }),
   ).toBeVisible();
   await page.screenshot({
     path: `test-results/${testInfo.project.name}-share-dialog.png`,
     animations: "disabled",
   });
   await dialog
-    .getByRole("button", { name: "新しいリンクに作り直す", exact: true })
+    .getByRole("button", { name: "Make a new link", exact: true })
     .click();
-  await dialog.getByRole("button", { name: "共有を停止", exact: true }).click();
+  await dialog
+    .getByRole("button", { name: "Stop sharing", exact: true })
+    .click();
   await expect(
-    dialog.getByText("共有はオフです", { exact: true }),
+    dialog.getByText("Sharing is off", { exact: true }),
   ).toBeVisible();
-  await expect(dialog.getByLabel("閲覧専用URL")).toHaveCount(0);
+  await expect(dialog.getByLabel("Read-only URL")).toHaveCount(0);
   expect(calls).toEqual([]);
 });
 
@@ -66,24 +70,24 @@ test("閲覧ページはログインなしでグラフを表示し、書き込�
     });
   });
   await page.goto(`/share/${token}`);
-  await expect(page.getByText("閲覧専用", { exact: true })).toBeVisible();
+  await expect(page.getByText("Read-only", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("progressbar", { name: "週の目標達成率" }),
+    page.getByRole("progressbar", { name: "Weekly goal progress" }),
   ).toBeVisible();
-  await expect(page.locator(".shared-total").first()).toHaveText("2時間 30分");
+  await expect(page.locator(".shared-total").first()).toHaveText("2h 30m");
   expect(header).toBe(`Bearer ${token}`);
   await expect(
-    page.getByRole("button", { name: "記録する", exact: true }),
+    page.getByRole("button", { name: "Log study", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "目標を変更", exact: true }),
+    page.getByRole("button", { name: "Edit goal", exact: true }),
   ).toHaveCount(0);
   await expect(page.locator(".record-table")).toHaveCount(0);
-  await page.getByLabel("教科", { exact: true }).selectOption("数学");
-  await expect(page.locator(".shared-total").first()).toHaveText("1時間 30分");
+  await page.getByLabel("Subject", { exact: true }).selectOption("数学");
+  await expect(page.locator(".shared-total").first()).toHaveText("1h 30m");
   await page.locator(".calendar-day.has-record").first().click();
   await expect(
-    page.getByRole("region", { name: "選択日の学習時間" }),
+    page.getByRole("region", { name: "Study time on the selected day" }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -115,7 +119,7 @@ test("閲覧ページはログインなしでグラフを表示し、書き込�
   revoked = true;
   await page.reload();
   await expect(
-    page.getByRole("alert").filter({ hasText: "共有ページを表示できません" }),
+    page.getByRole("alert").filter({ hasText: "show this shared page" }),
   ).toContainText("共有が停止");
   await expect(page.locator(".shared-total")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -138,7 +142,7 @@ test("存在しない共有リンクから実データを取得できない", as
   ).toBe(404);
   await page.goto(`/share/${token}`);
   await expect(
-    page.getByRole("alert").filter({ hasText: "共有ページを表示できません" }),
+    page.getByRole("alert").filter({ hasText: "show this shared page" }),
   ).toContainText("共有リンクは無効");
   await expect(page.locator(".shared-total")).toHaveCount(0);
 });

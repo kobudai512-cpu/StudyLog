@@ -97,11 +97,11 @@ export function daysInRange(range: Range) {
     !validDate(range.end) ||
     range.end < range.start
   )
-    throw new Error("開始日と終了日を確認してください。");
+    throw new Error("Check the start and end dates.");
   const count =
     Math.round((Date.parse(range.end) - Date.parse(range.start)) / 86400000) +
     1;
-  if (count > 366) throw new Error("表示期間は366日以内で指定してください。");
+  if (count > 366) throw new Error("Choose a period of 366 days or less.");
   return Array.from({ length: count }, (_, i) => addDays(range.start, i));
 }
 export function periodRange(
@@ -110,7 +110,7 @@ export function periodRange(
   custom?: Range,
 ): Range {
   if (period === "custom") {
-    if (!custom) throw new Error("期間を指定してください。");
+    if (!custom) throw new Error("Choose a period.");
     daysInRange(custom);
     return custom;
   }
@@ -125,7 +125,7 @@ export function periodRange(
   };
 }
 export const minutesLabel = (n: number) =>
-  `${Math.floor(n / 60)}時間 ${Number((n % 60).toFixed(1))}分`;
+  `${Math.floor(n / 60)}h ${Number((n % 60).toFixed(1))}m`;
 export function uniqueRecords(records: StudyRecord[]) {
   const map = new Map<string, StudyRecord>();
   for (const r of records)

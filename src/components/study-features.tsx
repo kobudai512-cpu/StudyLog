@@ -45,14 +45,14 @@ export function WeeklyGoal({
     ? goalProgress(total, goal.targetMinutes)
     : null;
   return (
-    <section className="panel goal-panel" aria-label="週の目標">
+    <section className="panel goal-panel" aria-label="Weekly goal">
       <div className="panel-heading">
         <div>
           <h3>
             <Target size={18} />
-            週の目標
+            Weekly goal
           </h3>
-          <p>{weekStart}からの週・すべての教科</p>
+          <p>Week of {weekStart} · all subjects</p>
         </div>
         <GoalDialog
           key={weekStart}
@@ -65,7 +65,7 @@ export function WeeklyGoal({
           onSaved={onSaved}
         />
         <span className="unit-tag">
-          {data.mode === "demo" ? "デモの目標" : "Notionと同期"}
+          {data.mode === "demo" ? "Demo goal" : "Synced with Notion"}
         </span>
       </div>
       <div className="goal-body">
@@ -73,8 +73,7 @@ export function WeeklyGoal({
           <p role="status">{data.goalError}</p>
         ) : matches.length > 1 ? (
           <p role="status">
-            同じ週の目標が{matches.length}
-            件あります。Notionで1件にまとめてください。
+            This week has {matches.length} goals. Merge them into one in Notion.
           </p>
         ) : issues.length ? (
           <p role="status">{issues.map((i) => i.reason).join(" ")}</p>
@@ -87,25 +86,25 @@ export function WeeklyGoal({
               </span>
             </div>
             <progress
-              aria-label="週の目標達成率"
+              aria-label="Weekly goal progress"
               max={100}
               value={Math.min(100, progress.percent)}
             />
             <p>
               {progress.remaining > 0
-                ? `目標まであと ${minutesLabel(progress.remaining)}`
-                : "この週の目標を達成しました！"}
+                ? `${minutesLabel(progress.remaining)} to go`
+                : "Goal reached this week!"}
             </p>
             {goal?.memo && <p>{goal.memo}</p>}
           </div>
         ) : (
           <p className="muted">
-            この週は、どれくらい勉強しよう？時間と分で目標を設定できます。
+            How much will you study this week? Set a goal in hours and minutes.
           </p>
         )}
         {data.stale && (
           <p className="goal-message">
-            前回成功時の目標・実績を表示しています。
+            Showing the goal and progress from the last sync.
           </p>
         )}
         <div className="goal-actions">
@@ -117,7 +116,7 @@ export function WeeklyGoal({
               rel="noreferrer"
             >
               <ExternalLink size={15} />
-              Notionで確認
+              Open in Notion
             </a>
           )}
         </div>
@@ -149,24 +148,30 @@ export function StudyCalendar({
       id="calendar"
       tabIndex={-1}
       className="panel calendar-panel"
-      aria-label="月間カレンダー"
+      aria-label="Monthly calendar"
     >
       <div className="panel-heading">
         <div>
-          <h3>月間カレンダー</h3>
-          <p>日を選ぶと、その日の時間帯別グラフと記録を表示</p>
+          <h3>Calendar</h3>
+          <p>Pick a day to see its hours and records</p>
         </div>
       </div>
       <div className="calendar-navigation">
         <button
-          aria-label="前の月"
+          aria-label="Previous month"
           onClick={() => onMonth(shiftMonth(month, -1))}
         >
           <ChevronLeft size={18} />
         </button>
-        <strong>{month.replace("-", "年")}月</strong>
+        <strong>
+          {new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          })}
+        </strong>
         <button
-          aria-label="次の月"
+          aria-label="Next month"
           onClick={() => onMonth(shiftMonth(month, 1))}
         >
           <ChevronRight size={18} />
@@ -175,11 +180,11 @@ export function StudyCalendar({
           className="calendar-current"
           onClick={() => onMonth(today.slice(0, 7))}
         >
-          今月へ
+          Current month
         </button>
       </div>
       <div className="calendar-grid">
-        {["月", "火", "水", "木", "金", "土", "日"].map((d) => (
+        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
           <span className="calendar-weekday" key={d}>
             {d}
           </span>
@@ -188,7 +193,7 @@ export function StudyCalendar({
           <button
             key={day.date}
             disabled={!day.inMonth}
-            aria-label={`${day.date} ${day.recorded ? minutesLabel(day.total) : day.date > today ? "これから" : "未記録"}`}
+            aria-label={`${day.date} ${day.recorded ? minutesLabel(day.total) : day.date > today ? "upcoming" : "no record"}`}
             aria-pressed={selectedDate === day.date}
             className={`calendar-day ${day.recorded ? "has-record" : ""} ${day.date === today ? "is-today" : ""}`}
             onClick={() => onDay(day.date)}
@@ -198,17 +203,17 @@ export function StudyCalendar({
               {!day.inMonth
                 ? ""
                 : day.recorded
-                  ? `${Number(day.total.toFixed(1))}分`
+                  ? `${Number(day.total.toFixed(1))} min`
                   : day.date > today
                     ? "—"
-                    : "未記録"}
+                    : "—"}
             </small>
           </button>
         ))}
       </div>
       <p className="calendar-note">
-        {subject === "all" ? "すべての教科" : subject} ·
-        未記録は未実施を意味しません。
+        {subject === "all" ? "All subjects" : subject} · A day without a record
+        doesn&apos;t mean you didn&apos;t study.
       </p>
     </section>
   );
@@ -225,13 +230,13 @@ export function HourlyChart({
 }) {
   const result = hourlyStudy(records, date, subject);
   return (
-    <section className="panel daily-panel" aria-label="時間帯別の学習時間">
+    <section className="panel daily-panel" aria-label="Study time by hour">
       <div className="panel-heading">
         <div>
-          <h3>時間帯別の学習時間</h3>
-          <p>{date} · 1時間ごと</p>
+          <h3>Study time by hour</h3>
+          <p>{date} · per hour</p>
         </div>
-        <span className="unit-tag">単位：分</span>
+        <span className="unit-tag">minutes</span>
       </div>
       <div className="chart-container">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -258,7 +263,7 @@ export function HourlyChart({
               tick={{ fill: "var(--muted)", fontSize: 11 }}
             />
             <Tooltip
-              formatter={(value) => `${Number(Number(value).toFixed(1))}分`}
+              formatter={(value) => `${Number(Number(value).toFixed(1))} min`}
             />
             {result.subjects.map((s) => (
               <Bar
@@ -287,36 +292,38 @@ export function HourlyChart({
       </div>
       <div className="hourly-note">
         <p>
-          推定できる記録：{minutesLabel(result.knownMinutes)} ／ 1日合計：
+          With a time: {minutesLabel(result.knownMinutes)} / Day total:{" "}
           {minutesLabel(result.total)}
         </p>
         {result.unknownRecords > 0 && (
           <p className="hourly-unknown">
-            時間帯不明：{minutesLabel(result.unknownMinutes)}（
-            {result.unknownRecords}件）。1日の合計には含まれています。
+            No time: {minutesLabel(result.unknownMinutes)} (
+            {result.unknownRecords} records). Included in the day total.
           </p>
         )}
         <details>
-          <summary>時間帯を表示するには</summary>
+          <summary>How hours are estimated</summary>
           <p>
-            Notionの「日付」を終了時刻として、実績の「学習時間（分）」だけさかのぼった連続した学習時間帯を推定します。例：2:31・31分
-            →
-            2:00〜2:31。休憩や中断は判別できません。時刻なしは「時間帯不明」。日付をまたぐ場合は各日に分けます。終了日のある旧形式は、その終了時刻を使います。
+            The Notion date is taken as the end time, and the session is counted
+            back by its minutes. For example, 2:31 and 31 min becomes 2:00–2:31.
+            Breaks can&apos;t be detected. Records without a time are listed as
+            &quot;No time&quot;. Sessions past midnight are split across days.
+            Older records with an end date use that end time.
           </p>
         </details>
       </div>
       <details className="data-details">
-        <summary>時間帯別の数値を表で見る</summary>
+        <summary>Show hourly numbers</summary>
         <div className="table-scroll">
           <table>
-            <caption className="sr-only">時間帯別の学習時間（分）</caption>
+            <caption className="sr-only">Study time by hour (minutes)</caption>
             <thead>
               <tr>
-                <th>時間帯</th>
+                <th>Hour</th>
                 {result.subjects.map((s) => (
                   <th key={s.name}>{s.name}</th>
                 ))}
-                <th>合計</th>
+                <th>Total</th>
               </tr>
             </thead>
             <tbody>
@@ -330,9 +337,7 @@ export function HourlyChart({
                       {Number(h.subjects[s.name].toFixed(1))}
                     </td>
                   ))}
-                  <td>
-                    {h.total > 0 ? minutesLabel(h.total) : "時刻付き記録なし"}
-                  </td>
+                  <td>{h.total > 0 ? minutesLabel(h.total) : "—"}</td>
                 </tr>
               ))}
             </tbody>

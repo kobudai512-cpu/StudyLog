@@ -3,7 +3,7 @@ import { widgetSettings } from "@/lib/widget";
 import WidgetSetup from "@/components/widget-setup";
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "スマホ連携 | Winkle Study",
+  title: "Phone widget | Winkle Study",
   referrer: "no-referrer",
 };
 export default async function WidgetPage() {

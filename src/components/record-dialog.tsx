@@ -67,11 +67,11 @@ export default function RecordDialog({
       const response = await fetch("/api/records", { cache: "no-store" });
       const result = await response.json();
       if (!response.ok)
-        throw new Error(result.error || "入力項目を取得できませんでした。");
+        throw new Error(result.error || "Could not load the form fields.");
       setOptions(result);
     } catch (e) {
       setOptions(null);
-      setError(e instanceof Error ? e.message : "接続を確認してください。");
+      setError(e instanceof Error ? e.message : "Check your connection.");
     } finally {
       setLoading(false);
     }
@@ -84,7 +84,7 @@ export default function RecordDialog({
         onClick={() => void open()}
       >
         <Plus size={16} />
-        記録する
+        Log study
       </button>
       <dialog
         ref={dialog}
@@ -96,15 +96,15 @@ export default function RecordDialog({
       >
         <div className="record-dialog-heading">
           <div>
-            <h2 id="record-dialog-title">勉強を記録する</h2>
+            <h2 id="record-dialog-title">Log study</h2>
             {mode === "demo" && (
-              <p>デモ：架空データへの追加です。Notionには保存しません。</p>
+              <p>Demo: adds to the sample data. Nothing is saved to Notion.</p>
             )}
           </div>
           <button
             type="button"
             className="dialog-close"
-            aria-label="記録フォームを閉じる"
+            aria-label="Close the study form"
             disabled={busy}
             onClick={() => dialog.current?.close()}
           >
@@ -113,20 +113,16 @@ export default function RecordDialog({
         </div>
         {saved ? (
           <div className="record-success" role="status">
-            <h3>
-              {mode === "demo" ? "デモに追加しました" : "Notionに保存しました"}
-            </h3>
+            <h3>{mode === "demo" ? "Added to the demo" : "Saved to Notion"}</h3>
             <p>
               {title} · {subject} · {minutesLabel(Number(duration))}
             </p>
             {saved.pending && (
-              <p>
-                一覧の更新は保留中です。少し待って更新ボタンを押してください。
-              </p>
+              <p>The list will catch up shortly. Press Refresh in a moment.</p>
             )}
             {saved.url && (
               <a href={saved.url} target="_blank" rel="noreferrer">
-                Notionで確認 <ExternalLink size={14} />
+                Open in Notion <ExternalLink size={14} />
               </a>
             )}
             <button
@@ -145,7 +141,7 @@ export default function RecordDialog({
                 dialog.current?.close();
               }}
             >
-              閉じる
+              Close
             </button>
           </div>
         ) : (
@@ -191,7 +187,7 @@ export default function RecordDialog({
                   };
                   // Same interval semantics as a live record; no external write in demo.
                   if (!estimatedInterval(record))
-                    throw new Error("終了日時を確認してください。");
+                    throw new Error("Check the end time.");
                   onSaved(record);
                   setSaved({ url: "", pending: false });
                   return;
@@ -209,7 +205,7 @@ export default function RecordDialog({
                 } catch {
                   setUncertain(true);
                   throw new Error(
-                    "通信が途切れ、保存結果を確認できません。再送せず、Notionを確認してください。",
+                    "The connection dropped before the save was confirmed. Check Notion instead of sending again.",
                   );
                 }
                 let result;
@@ -218,12 +214,12 @@ export default function RecordDialog({
                 } catch {
                   setUncertain(true);
                   throw new Error(
-                    "保存結果を確認できません。再送せず、Notionを確認してください。",
+                    "Could not confirm the save. Check Notion instead of sending again.",
                   );
                 }
                 if (!response.ok) {
                   if (result.uncertain) setUncertain(true);
-                  throw new Error(result.error || "保存できませんでした。");
+                  throw new Error(result.error || "Could not save.");
                 }
                 setSaved({
                   url: result.notionUrl,
@@ -238,40 +234,40 @@ export default function RecordDialog({
               }
             }}
           >
-            {loading && <p role="status">Notionの入力項目を確認しています…</p>}
+            {loading && <p role="status">Loading fields from Notion…</p>}
             {options && !options.enabled && (
               <p className="notice">
-                書き込み機能は設定待ちです。下書きは入力できます。
+                Saving is not set up yet. You can still fill in a draft.
               </p>
             )}
             <fieldset disabled={busy || uncertain || loading || !options}>
               <label>
-                勉強内容
+                What you studied
                 <input
                   autoFocus
                   required
                   maxLength={160}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="例：物理のテスト勉強"
+                  placeholder="e.g. Physics test prep"
                 />
               </label>
               <label>
-                教科
+                Subject
                 <select
-                  aria-label="教科"
+                  aria-label="Subject"
                   required
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                 >
-                  <option value="">教科を選択</option>
+                  <option value="">Choose a subject</option>
                   {options?.subjects.map((s) => (
                     <option key={s}>{s}</option>
                   ))}
                 </select>
               </label>
               <label>
-                終了日時
+                Finished at
                 <input
                   type="datetime-local"
                   required
@@ -281,7 +277,7 @@ export default function RecordDialog({
                 />
               </label>
               <DurationInput
-                label="実績時間"
+                label="Time studied"
                 hours={hours}
                 minutes={minutes}
                 onHours={setHours}
@@ -290,14 +286,14 @@ export default function RecordDialog({
               />
               {options?.hasMaterial && (
                 <label>
-                  教材（任意）
+                  Material (optional)
                   <input
-                    aria-label="教材（任意）"
+                    aria-label="Material (optional)"
                     list="record-material-options"
                     maxLength={100}
                     value={material}
                     onChange={(e) => setMaterial(e.target.value)}
-                    placeholder="選択、または新しい教材名を入力"
+                    placeholder="Pick one or type a new name"
                   />
                   <datalist id="record-material-options">
                     {options.materials?.map((name) => (
@@ -308,7 +304,7 @@ export default function RecordDialog({
               )}
               {options?.hasUnit && (
                 <label>
-                  単元（任意）
+                  Unit (optional)
                   <input
                     maxLength={200}
                     value={unit}
@@ -325,7 +321,7 @@ export default function RecordDialog({
             )}
             <div className="record-dialog-actions">
               <a href={STUDY_LOG_URL} target="_blank" rel="noreferrer">
-                Notionで確認 <ExternalLink size={14} />
+                Open in Notion <ExternalLink size={14} />
               </a>
               <button
                 type="submit"
@@ -333,10 +329,10 @@ export default function RecordDialog({
                 disabled={busy || loading || uncertain || !options?.enabled}
               >
                 {busy
-                  ? "保存中…"
+                  ? "Saving…"
                   : mode === "demo"
-                    ? "デモに追加"
-                    : "Notionに保存"}
+                    ? "Add to demo"
+                    : "Save to Notion"}
               </button>
             </div>
           </form>

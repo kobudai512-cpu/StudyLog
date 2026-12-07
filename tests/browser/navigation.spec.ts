@@ -18,14 +18,14 @@ test("狭い画面でも主要な操作が画面内に収まる", async ({ page 
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.getByRole("button", { name: "記録する", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "勉強を記録する" });
+  await page.getByRole("button", { name: "Log study", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Log study" });
   await expect(dialog).toBeVisible();
   const box = await dialog.boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(320);
   await page.keyboard.press("Escape");
   await expect(
-    page.getByRole("button", { name: "記録する", exact: true }),
+    page.getByRole("button", { name: "Log study", exact: true }),
   ).toBeFocused();
 });

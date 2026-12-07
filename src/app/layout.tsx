@@ -6,7 +6,8 @@ export const viewport: Viewport = {
 };
 export const metadata: Metadata = {
   title: "Winkle Study",
-  description: "Notionの学習記録を振り返る、あなただけの勉強ダッシュボード。",
+  description:
+    "Your personal study dashboard for the study log you keep in Notion.",
   robots: { index: false, follow: false },
 };
 export default function RootLayout({

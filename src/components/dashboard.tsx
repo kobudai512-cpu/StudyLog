@@ -54,10 +54,10 @@ type Props = {
   authReady: boolean;
 };
 const PERIODS: [Period, string][] = [
-  ["today", "今日"],
-  ["week", "今週"],
-  ["month", "今月"],
-  ["custom", "期間を指定"],
+  ["today", "Today"],
+  ["week", "This week"],
+  ["month", "This month"],
+  ["custom", "Custom"],
 ];
 export default function Dashboard({ mode, authenticated, authReady }: Props) {
   useSessionRenewal(authenticated);
@@ -94,12 +94,12 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
           const result = await response.json();
           if (response.status === 401) setData(null);
           if (!response.ok)
-            throw new Error(result.error || "取得に失敗しました。");
+            throw new Error(result.error || "Could not load data.");
           setData(result);
         }
       } catch (e) {
         if (!signal?.aborted)
-          setError(e instanceof Error ? e.message : "取得に失敗しました。");
+          setError(e instanceof Error ? e.message : "Could not load data.");
       } finally {
         if (!signal?.aborted) setLoading(false);
       }
@@ -220,22 +220,22 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
     : null;
   const periodLabel =
     period === "today"
-      ? "今日"
+      ? "Today"
       : period === "month"
-        ? "今月"
+        ? "This month"
         : period === "custom"
-          ? "期間内"
+          ? "Selected period"
           : weekOffset < 0
-            ? "表示週"
-            : "今週";
+            ? "Selected week"
+            : "This week";
   const comparisonLabel =
     period === "today"
-      ? "昨日との差"
+      ? "vs. yesterday"
       : period === "month"
-        ? "先月の同期間との差"
+        ? "vs. same days last month"
         : period === "custom"
-          ? "直前の同日数との差"
-          : "前週の同期間との差";
+          ? "vs. previous period"
+          : "vs. same days last week";
   const isPastWeek = period === "week" && weekOffset < 0;
   const trend = useMemo(
     () =>
@@ -253,7 +253,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
   );
   const shownError =
     scenario === "error"
-      ? "デモ：Notionへの接続に失敗しました。最後に取得したデータを表示しています。"
+      ? "Demo: could not reach Notion. Showing the last synced data."
       : error || data?.error;
   const issues = (data?.issues.length ?? 0) + (scenario === "issues" ? 2 : 0);
   const selectPeriod = (value: Period) => {
@@ -267,26 +267,19 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#overview">
-        本文へ移動
+        Skip to content
       </a>
-      <header className="study-header">
-        <a
-          className="brand"
-          href={mode === "demo" ? "/demo" : "/"}
-          aria-label="Winkle Study ホーム"
-        >
-          <BookOpen size={19} /> Winkle Study
-        </a>
-        {authenticated && (
+      {authenticated && (
+        <header className="study-header">
           <div className="study-account">
-            <Link href="/widget">スマホ連携</Link>
+            <Link href="/widget">Phone widget</Link>
             <button className="logout" onClick={() => void signOut()}>
               <LogOut size={15} />
-              ログアウト
+              Sign out
             </button>
           </div>
-        )}
-      </header>
+        </header>
+      )}
       <main id="overview" tabIndex={-1}>
         <div className="heading-row">
           <div>
@@ -319,10 +312,10 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
           <div className="demo-banner">
             <div>
               <span className="demo-tag">DEMO</span>
-              <span>サンプルの学習記録</span>
+              <span>Sample study log</span>
             </div>
             <Link href="/">
-              本番接続へ <span aria-hidden>↗</span>
+              Connect yours <span aria-hidden>↗</span>
             </Link>
           </div>
         )}
@@ -331,29 +324,29 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
             <span className="login-icon">
               <BookOpen size={32} />
             </span>
-            <h2>ログイン</h2>
+            <h2>Sign in</h2>
             {authReady ? (
               <button className="primary" onClick={() => void signIn("google")}>
-                Googleでログイン
+                Sign in with Google
               </button>
             ) : (
               <div className="setup-notice">
-                Googleログインの設定待ちです。
+                Google sign-in is not set up yet.
                 <br />
-                設定が完了するまで、デモで操作をお試しください。
+                Until then, try the demo.
               </div>
             )}
             <a className="demo-link" href="/demo">
-              デモで試す
+              Try the demo
             </a>
             <small>
               <ShieldCheck size={14} />
-              許可したGoogleアカウントだけが実データにアクセスできます。
+              Only allowed Google accounts can see real data.
             </small>
           </section>
         ) : (
           <>
-            <section className="toolbar" aria-label="表示条件">
+            <section className="toolbar" aria-label="Filters">
               <div className="period-tabs">
                 {PERIODS.map(([value, label]) => (
                   <button
@@ -369,17 +362,17 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
               </div>
               <div className="toolbar-right">
                 <label className="subject-select material-filter">
-                  <span>教材</span>
+                  <span>Material</span>
                   <select
-                    aria-label="教材"
+                    aria-label="Material"
                     value={material}
                     onChange={(e) => {
                       setMaterial(e.target.value);
                       setPage(1);
                     }}
                   >
-                    <option value="all">すべての教材</option>
-                    <option value="unset">教材未設定</option>
+                    <option value="all">All materials</option>
+                    <option value="unset">No material</option>
                     {materials.map((name) => (
                       <option key={name} value={`book:${name}`}>
                         {name}
@@ -388,16 +381,16 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                   </select>
                 </label>
                 <label className="subject-select">
-                  <span>教科</span>
+                  <span>Subject</span>
                   <select
-                    aria-label="教科"
+                    aria-label="Subject"
                     value={subject}
                     onChange={(e) => {
                       setSubject(e.target.value);
                       setPage(1);
                     }}
                   >
-                    <option value="all">すべての教科</option>
+                    <option value="all">All subjects</option>
                     {subjects.map((s) => (
                       <option key={s}>{s}</option>
                     ))}
@@ -409,37 +402,37 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                   disabled={loading}
                 >
                   <RefreshCw size={15} className={loading ? "spinning" : ""} />
-                  {loading ? "更新中" : "更新"}
+                  {loading ? "Refreshing" : "Refresh"}
                 </button>
               </div>
             </section>
             <div className="study-actions">
               {period === "week" && (
-                <div className="week-navigation" aria-label="週の移動">
+                <div className="week-navigation" aria-label="Week navigation">
                   <button
                     className="refresh-button"
-                    aria-label="前の週"
+                    aria-label="Previous week"
                     disabled={!today}
                     onClick={() => {
                       setWeekOffset(weekOffset - 1);
                       setPage(1);
                     }}
                   >
-                    <ChevronLeft size={16} /> 前週
+                    <ChevronLeft size={16} /> Prev
                   </button>
                   <span>
                     {range.start} 〜 {range.end}
                   </span>
                   <button
                     className="refresh-button"
-                    aria-label="次の週"
+                    aria-label="Next week"
                     disabled={weekOffset >= 0}
                     onClick={() => {
                       setWeekOffset(weekOffset + 1);
                       setPage(1);
                     }}
                   >
-                    翌週 <ChevronRight size={16} />
+                    Next <ChevronRight size={16} />
                   </button>
                   {weekOffset < 0 && (
                     <button
@@ -449,7 +442,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                         setPage(1);
                       }}
                     >
-                      今週へ戻る
+                      Back to this week
                     </button>
                   )}
                 </div>
@@ -458,10 +451,10 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
             {period === "custom" && (
               <div className="custom-range">
                 <label>
-                  開始日
+                  From
                   <input
                     type="date"
-                    aria-label="開始日"
+                    aria-label="From"
                     value={custom.start}
                     onChange={(e) => {
                       setCustom({ ...custom, start: e.target.value });
@@ -471,10 +464,10 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                 </label>
                 <span>—</span>
                 <label>
-                  終了日
+                  To
                   <input
                     type="date"
-                    aria-label="終了日"
+                    aria-label="To"
                     value={custom.end}
                     onChange={(e) => {
                       setCustom({ ...custom, end: e.target.value });
@@ -482,13 +475,16 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     }}
                   />
                 </label>
-                <small>最大366日</small>
+                <small>Up to 366 days</small>
               </div>
             )}
             {material !== "all" && (
               <div className="material-filter-note">
-                {material === "unset" ? "教材未設定" : material.slice(5)}{" "}
-                の実績を表示中。週目標の達成率はすべての教材・教科で計算します。
+                Showing{" "}
+                {material === "unset"
+                  ? "records without a material"
+                  : material.slice(5)}
+                . The weekly goal still counts every material and subject.
                 <button
                   className="refresh-button"
                   onClick={() => {
@@ -496,7 +492,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     setPage(1);
                   }}
                 >
-                  教材の絞り込みを解除
+                  Clear material filter
                 </button>
               </div>
             )}
@@ -508,7 +504,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     ? `Synced ${new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tokyo" }).format(new Date(data.syncedAt))}`
                     : "Not synced"}
               </span>
-              <span>月曜始まり · Asia/Tokyo</span>
+              <span>Weeks start Monday · Asia/Tokyo</span>
             </div>
             {rangeError && (
               <div role="alert" className="notice error">
@@ -518,64 +514,63 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
             {shownError && (
               <div role="alert" className="notice error">
                 {shownError}
-                {data && <span> 最終成功時のデータを保持しています。</span>}
+                {data && <span> Keeping the last synced data.</span>}
               </div>
             )}
             {data?.stale && !shownError && (
               <div className="notice" role="status">
-                同期できなかったため、前回成功時のデータを表示しています。
+                Sync failed. Showing the last synced data.
               </div>
             )}
             {issues > 0 && (
               <div className="notice" role="status">
-                日付または時間が不正な{issues}
-                件を集計から除外しました。Notionの記録を確認してください。件数は取得した全期間が対象です。
+                Left out {issues} records with an invalid date or duration.
+                Check them in Notion. The count covers every synced record.
               </div>
             )}
             {(data?.duplicates ?? 0) > 0 && (
               <div className="notice">
-                重複した{data!.duplicates}
-                件を除外し、同一ページの最新の記録を採用しました。
+                Left out {data!.duplicates} duplicates and kept the latest
+                version of each page.
               </div>
             )}
             {loading && !data ? (
               <div className="loading-state" role="status">
                 <RefreshCw className="spinning" />
-                学習記録を読み込んでいます…
+                Loading your study log…
               </div>
             ) : summary && displayedWeek && allWeek && data ? (
               <>
-                <section className="stats-grid" aria-label="期間のサマリー">
+                <section className="stats-grid" aria-label="Summary">
                   <article className="stat-card featured">
                     <div className="stat-label">
-                      <span>{periodLabel}の学習時間</span>
+                      <span>{periodLabel} · Study time</span>
                       <span className="stat-icon">
                         <Clock3 size={18} />
                       </span>
                     </div>
                     <div className="stat-value">
                       {Math.floor(displayedWeek.current.total / 60)}
-                      <span>時間</span>{" "}
+                      <span>h</span>{" "}
                       {Number((displayedWeek.current.total % 60).toFixed(1))}
-                      <span>分</span>
+                      <span>m</span>
                     </div>
                     <div className="stat-foot">
-                      {displayedWeek.current.records.length}件の記録{" "}
+                      {displayedWeek.current.records.length} records{" "}
                       <span className="tiny-dot" />{" "}
-                      {subject === "all" ? "すべての教科" : subject}
+                      {subject === "all" ? "All subjects" : subject}
                     </div>
                   </article>
                   <article className="stat-card">
                     <div className="stat-label">
-                      <span>{periodLabel}の記録日数</span>
+                      <span>{periodLabel} · Days studied</span>
                       <span className="stat-icon">
                         <CalendarDays size={18} />
                       </span>
                     </div>
                     <div className="stat-value">
                       {displayedWeek.current.recordedDays}
-                      <span>日</span>
-                      <small>/ {displayedWeek.current.calendarDays}日</small>
+                      <small>/ {displayedWeek.current.calendarDays} days</small>
                     </div>
                   </article>
                   <article className="stat-card">
@@ -598,7 +593,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                       {Number(
                         (Math.abs(displayedWeek.difference) / 60).toFixed(1),
                       )}
-                      <span>時間</span>
+                      <span>h</span>
                       {displayedWeek.percent !== null && (
                         <em>
                           {displayedWeek.percent > 0 ? "+" : ""}
@@ -638,12 +633,12 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                   <div>
                     <h2>
                       {isPastWeek
-                        ? "表示週"
+                        ? "Selected week"
                         : PERIODS.find(([p]) => p === period)?.[1]}
-                      の学習レポート
+                      {" · Report"}
                     </h2>
                     <p>
-                      {range.start} ～ {range.end} <span>·</span> 合計{" "}
+                      {range.start} – {range.end} <span>·</span> Total{" "}
                       {minutesLabel(summary.total)}
                     </p>
                   </div>
@@ -651,8 +646,8 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                 {summary.records.length === 0 && (
                   <div className="empty-state">
                     <BookOpen size={28} />
-                    <h3>この期間の記録はまだありません</h3>
-                    <p>期間や教科を変えて確認できます。</p>
+                    <h3>No records in this period yet</h3>
+                    <p>Try another period or subject.</p>
                   </div>
                 )}
                 <div className="charts-grid">
@@ -666,9 +661,9 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     <section className="panel daily-panel">
                       <div className="panel-heading">
                         <div>
-                          <h3>日々の学習時間</h3>
+                          <h3>Daily study time</h3>
                         </div>
-                        <span className="unit-tag">単位：分</span>
+                        <span className="unit-tag">minutes</span>
                       </div>
                       <div className="chart-container">
                         <ResponsiveContainer
@@ -705,7 +700,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                             />
                             <Tooltip
                               cursor={{ fill: "var(--subtle)", radius: 8 }}
-                              formatter={(value) => `${value}分`}
+                              formatter={(value) => `${value} min`}
                             />
                             {summary.breakdown.map((s) => (
                               <Bar
@@ -732,19 +727,19 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                         ))}
                       </div>
                       <details className="data-details">
-                        <summary>日別の数値を表で見る</summary>
+                        <summary>Show daily numbers</summary>
                         <div className="table-scroll">
                           <table>
                             <caption className="sr-only">
-                              日別の学習時間（分）
+                              Daily study time (minutes)
                             </caption>
                             <thead>
                               <tr>
-                                <th>日付</th>
+                                <th>Date</th>
                                 {summary.breakdown.map((s) => (
                                   <th key={s.name}>{s.name}</th>
                                 ))}
-                                <th>合計</th>
+                                <th>Total</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -763,7 +758,9 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                                     </td>
                                   ))}
                                   <td>
-                                    {d.recorded ? `${d.total}分` : "未記録"}
+                                    {d.recorded
+                                      ? `${d.total} min`
+                                      : "No record"}
                                   </td>
                                 </tr>
                               ))}
@@ -776,7 +773,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                   <section className="panel subject-panel">
                     <div className="panel-heading">
                       <div>
-                        <h3>教科のバランス</h3>
+                        <h3>By subject</h3>
                       </div>
                     </div>
                     <div className="donut-wrap">
@@ -803,14 +800,14 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                               <Cell key={s.name} fill={s.color} />
                             ))}
                           </Pie>
-                          <Tooltip formatter={(value) => `${value}分`} />
+                          <Tooltip formatter={(value) => `${value} min`} />
                         </PieChart>
                       </ResponsiveContainer>
                       <div className="donut-label">
-                        <span>合計</span>
+                        <span>Total</span>
                         <strong>
                           {Number((summary.total / 60).toFixed(1))}
-                          <small>時間</small>
+                          <small>h</small>
                         </strong>
                       </div>
                     </div>
@@ -827,19 +824,19 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                       ))}
                     </ul>
                     {summary.breakdown.length === 0 && (
-                      <p className="muted centered">
-                        内訳を表示する記録がありません
-                      </p>
+                      <p className="muted centered">No records to break down</p>
                     )}
                   </section>
                   <div className="period-average">
-                    <span>記録日あたりの平均</span>
+                    <span>Average per study day</span>
                     <strong>
                       {summary.recordedDays
                         ? minutesLabel(summary.total / summary.recordedDays)
-                        : "記録なし"}
+                        : "No records"}
                     </strong>
-                    <span>この期間の記録 {summary.recordedDays}日</span>
+                    <span>
+                      {summary.recordedDays} days studied in this period
+                    </span>
                   </div>
                 </div>
                 <section
@@ -850,40 +847,40 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                   <div className="panel-heading">
                     <div>
                       <h3>
-                        学習記録{" "}
+                        Records{" "}
                         <span className="count-badge">
                           {summary.records.length}
                         </span>
                       </h3>
                     </div>
                     <label className="record-sort">
-                      並び順
+                      Sort
                       <select
-                        aria-label="記録の並び順"
+                        aria-label="Record order"
                         value={recordSort}
                         onChange={(e) => {
                           setRecordSort(e.target.value);
                           setPage(1);
                         }}
                       >
-                        <option value="date-desc">日付が新しい順</option>
-                        <option value="date-asc">日付が古い順</option>
-                        <option value="time-desc">学習時間が多い順</option>
-                        <option value="time-asc">学習時間が少ない順</option>
+                        <option value="date-desc">Newest first</option>
+                        <option value="date-asc">Oldest first</option>
+                        <option value="time-desc">Longest first</option>
+                        <option value="time-asc">Shortest first</option>
                       </select>
                     </label>
                   </div>
                   <div className="record-table-wrap">
                     <table className="record-table" role="table">
-                      <caption className="sr-only">学習記録の一覧</caption>
+                      <caption className="sr-only">Study records</caption>
                       <thead role="rowgroup">
                         <tr role="row">
-                          <th role="columnheader">学習日</th>
-                          <th role="columnheader">教科</th>
-                          <th role="columnheader">学習内容・単元</th>
-                          <th role="columnheader">学習時間</th>
+                          <th role="columnheader">Date</th>
+                          <th role="columnheader">Subject</th>
+                          <th role="columnheader">What you studied</th>
+                          <th role="columnheader">Time</th>
                           <th role="columnheader">
-                            <span className="sr-only">元ページ</span>
+                            <span className="sr-only">Source page</span>
                           </th>
                         </tr>
                       </thead>
@@ -895,7 +892,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                               <td
                                 role="cell"
                                 className="record-date"
-                                data-label="学習日"
+                                data-label="Date"
                               >
                                 {r.date.slice(5).replace("-", "/")}
                               </td>
@@ -912,7 +909,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                               <td role="cell" className="record-title">
                                 <strong>{r.title}</strong>
                                 <span className="record-material">
-                                  {r.material || "教材未設定"}
+                                  {r.material || "No material"}
                                 </span>
                                 {r.unit && <small>{r.unit}</small>}
                               </td>
@@ -920,7 +917,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                                 {minutesLabel(r.durationMinutes)}
                                 {r.recordedDurationMinutes !== undefined && (
                                   <small className="range-time">
-                                    期間内（元の記録：
+                                    in this period (full record:
                                     {minutesLabel(r.recordedDurationMinutes)}）
                                   </small>
                                 )}
@@ -932,12 +929,12 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                                     href={r.notionUrl}
                                     target="_blank"
                                     rel="noreferrer"
-                                    aria-label={`${r.title}をNotionで開く`}
+                                    aria-label={`Open ${r.title} in Notion`}
                                   >
                                     <ExternalLink size={15} />
                                   </a>
                                 ) : (
-                                  <span className="sample-label">架空</span>
+                                  <span className="sample-label">Sample</span>
                                 )}
                               </td>
                             </tr>
@@ -947,19 +944,19 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                   </div>
                   {summary.records.length === 0 && (
                     <p className="empty-records">
-                      この条件の記録はありません。
+                      No records match these filters.
                     </p>
                   )}
                   <div className="pagination">
                     <span>
-                      {summary.records.length}件中{" "}
+                      {summary.records.length} records ·{" "}
                       {summary.records.length
-                        ? `${(page - 1) * 15 + 1}〜${Math.min(page * 15, summary.records.length)}件`
-                        : "0件"}
+                        ? `${(page - 1) * 15 + 1}–${Math.min(page * 15, summary.records.length)}`
+                        : "0"}
                     </span>
                     <div>
                       <button
-                        aria-label="前のページ"
+                        aria-label="Previous page"
                         disabled={page <= 1}
                         onClick={() => setPage(page - 1)}
                       >
@@ -970,7 +967,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                         {Math.max(1, Math.ceil(summary.records.length / 15))}
                       </span>
                       <button
-                        aria-label="次のページ"
+                        aria-label="Next page"
                         disabled={page * 15 >= summary.records.length}
                         onClick={() => setPage(page + 1)}
                       >
@@ -1014,10 +1011,10 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                 >
                   <div className="panel-heading">
                     <div>
-                      <h3>週ごとの推移</h3>
-                      <p>直近8週間 · 今週は今日まで</p>
+                      <h3>Weekly trend</h3>
+                      <p>Last 8 weeks · this week so far</p>
                     </div>
-                    <span className="unit-tag">単位：分</span>
+                    <span className="unit-tag">minutes</span>
                   </div>
                   <div className="weekly-chart">
                     <ResponsiveContainer
@@ -1062,7 +1059,9 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                         />
                         <XAxis
                           dataKey="date"
-                          tickFormatter={(v) => `${String(v).slice(5)}週`}
+                          tickFormatter={(v) =>
+                            String(v).slice(5).replace("-", "/")
+                          }
                           tickLine={false}
                           axisLine={false}
                           tick={{ fill: "var(--muted)", fontSize: 11 }}
@@ -1073,14 +1072,14 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                           tick={{ fill: "var(--muted)", fontSize: 11 }}
                         />
                         <Tooltip
-                          formatter={(value) => `${value}分`}
-                          labelFormatter={(label) => `${label} からの週`}
+                          formatter={(value) => `${value} min`}
+                          labelFormatter={(label) => `Week of ${label}`}
                         />
                         <Area
                           type="monotone"
                           isAnimationActive={false}
                           dataKey="minutes"
-                          name="学習時間"
+                          name="Study time"
                           stroke="var(--accent)"
                           strokeWidth={2.5}
                           fill="url(#trend-fill)"
@@ -1096,13 +1095,13 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     </ResponsiveContainer>
                   </div>
                   <details className="data-details">
-                    <summary>週別の数値を表で見る</summary>
+                    <summary>Show weekly numbers</summary>
                     <table>
-                      <caption className="sr-only">週別合計</caption>
+                      <caption className="sr-only">Weekly totals</caption>
                       <thead>
                         <tr>
-                          <th>週の開始日</th>
-                          <th>合計</th>
+                          <th>Week of</th>
+                          <th>Total</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1110,7 +1109,9 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                           <tr key={w.date}>
                             <td>{w.date}</td>
                             <td>
-                              {w.recorded ? minutesLabel(w.minutes) : "未記録"}
+                              {w.recorded
+                                ? minutesLabel(w.minutes)
+                                : "No record"}
                             </td>
                           </tr>
                         ))}
@@ -1121,42 +1122,40 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
               </>
             ) : !loading && error ? (
               <div className="empty-state">
-                <h3>データを取得できませんでした</h3>
-                <p>接続設定を確認し、更新ボタンから再試行してください。</p>
+                <h3>Could not load data</h3>
+                <p>
+                  Check the connection settings and press Refresh to try again.
+                </p>
               </div>
             ) : null}
             {mode === "demo" && (
               <details className="demo-tools">
-                <summary>デモの表示状態を確認</summary>
+                <summary>Demo states</summary>
                 <label>
-                  表示状態
+                  State
                   <select
-                    aria-label="デモの表示状態"
+                    aria-label="Demo state"
                     value={scenario}
                     onChange={(e) => {
                       setScenario(e.target.value);
                       setPage(1);
                     }}
                   >
-                    <option value="normal">通常</option>
-                    <option value="empty">未記録</option>
-                    <option value="error">同期エラー（前回データあり）</option>
-                    <option value="issues">不正データの警告</option>
+                    <option value="normal">Normal</option>
+                    <option value="empty">No records</option>
+                    <option value="error">Sync error (with last data)</option>
+                    <option value="issues">Invalid data warning</option>
                   </select>
                 </label>
-                <small>この操作は架空データの表示だけを変更します。</small>
+                <small>This only changes how the sample data is shown.</small>
               </details>
             )}
           </>
         )}
         <footer>
           <span>
-            <BookOpen size={14} />
-            Winkle Study
-          </span>
-          <span>
-            学習記録はNotionに保存 <span className="footer-dot">·</span>{" "}
-            {mode === "demo" ? "デモ" : "個人用"}
+            Saved in Notion <span className="footer-dot">·</span>{" "}
+            {mode === "demo" ? "Demo" : "Personal"}
           </span>
         </footer>
       </main>

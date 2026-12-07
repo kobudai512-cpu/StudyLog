@@ -2640,3 +2640,19 @@ footer {
     font-size: 10px;
   }
 }
+.study-header,
+.shared-header {
+  justify-content: flex-end;
+}
+@media (max-width: 600px) {
+  .period-tabs button {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .period-tabs button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+}
