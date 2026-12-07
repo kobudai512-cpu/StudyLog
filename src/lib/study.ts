@@ -38,47 +38,23 @@ export type StudyResponse = Snapshot & {
 export type Period = "today" | "week" | "month" | "custom";
 export type Range = { start: string; end: string };
 
-// Monochrome: subjects are told apart by tone and by solid or hollow dots,
-// never by hue (black & white UI).
-const INK = "light-dark(#0a0a0a, #f2f2f2)";
-const MID = "light-dark(#8c8c8c, #8c8c8c)";
-const LOW = "light-dark(#cfcfcf, #474747)";
-const TONES: { color: string; ring: boolean }[] = [
-  { color: INK, ring: false },
-  { color: MID, ring: false },
-  { color: INK, ring: true },
-  { color: LOW, ring: false },
-  { color: MID, ring: true },
-];
-const SUBJECT_TONES: Record<string, number> = {
-  数学: 0,
-  化学: 1,
-  英語: 2,
-  物理: 3,
-  国語: 4,
-  世界史: 1,
-  地理: 3,
-  その他: 4,
-  未分類: 3,
+// Soft pastels that sit on the navy background next to the sand accent.
+export const SUBJECT_COLORS: Record<string, string> = {
+  数学: "#8fb3e6",
+  英語: "#b9a2e6",
+  国語: "#ee9bab",
+  化学: "#7fd0b4",
+  物理: "#eeb685",
+  世界史: "#d8aa9c",
+  地理: "#cfc583",
+  その他: "#9ba7c0",
+  未分類: "#7c879f",
 };
-export const SUBJECT_COLORS: Record<string, string> = Object.fromEntries(
-  Object.entries(SUBJECT_TONES).map(([name, i]) => [name, TONES[i].color]),
-);
-function subjectTone(subject: string) {
-  if (subject in SUBJECT_TONES) return TONES[SUBJECT_TONES[subject]];
+export function subjectColor(subject: string) {
+  if (SUBJECT_COLORS[subject]) return SUBJECT_COLORS[subject];
   let hash = 0;
   for (const c of subject) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
-  return TONES[hash % TONES.length];
-}
-export function subjectColor(subject: string) {
-  return subjectTone(subject).color;
-}
-// Inline style for a subject's dot: filled, or a hollow ring.
-export function subjectDot(subject: string) {
-  const { color, ring } = subjectTone(subject);
-  return ring
-    ? { background: "transparent", boxShadow: `inset 0 0 0 1.5px ${color}` }
-    : { background: color };
+  return `hsl(${hash % 360} 55% 74%)`;
 }
 export function tokyoDate(value: Date | string = new Date()): string {
   const date = typeof value === "string" ? new Date(value) : value;

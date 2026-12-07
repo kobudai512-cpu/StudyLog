@@ -4,15 +4,19 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { signIn, signOut } from "next-auth/react";
 import Link from "next/link";
 import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
-  Line,
-  LineChart,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { DotColumns, DotField, DotNumber } from "./dot-charts";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -38,7 +42,7 @@ import {
   aggregate,
   minutesLabel,
   periodRange,
-  subjectDot,
+  subjectColor,
   tokyoDate,
   type Period,
   type StudyResponse,
@@ -552,11 +556,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     <div className="stat-value">
                       {Math.floor(displayedWeek.current.total / 60)}
                       <span>時間</span>{" "}
-                      <DotNumber
-                        value={Number(
-                          (displayedWeek.current.total % 60).toFixed(1),
-                        )}
-                      />
+                      {Number((displayedWeek.current.total % 60).toFixed(1))}
                       <span>分</span>
                     </div>
                     <div className="stat-foot">
@@ -595,11 +595,9 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                         : displayedWeek.difference < 0
                           ? "−"
                           : ""}
-                      <DotNumber
-                        value={Number(
-                          (Math.abs(displayedWeek.difference) / 60).toFixed(1),
-                        )}
-                      />
+                      {Number(
+                        (Math.abs(displayedWeek.difference) / 60).toFixed(1),
+                      )}
                       <span>時間</span>
                       {displayedWeek.percent !== null && (
                         <em>
@@ -672,28 +670,63 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                         </div>
                         <span className="unit-tag">単位：分</span>
                       </div>
-                      <DotColumns
-                        label="日々の学習時間のドットグラフ。数値は下の表にあります。"
-                        labelEvery={summary.daily.length > 16 ? 5 : 1}
-                        columns={summary.daily.map((d) => ({
-                          key: d.date,
-                          label:
-                            summary.daily.length > 16
-                              ? String(Number(d.date.slice(8)))
-                              : d.label,
-                          title: `${d.label} ${d.recorded ? minutesLabel(d.total) : "未記録"}`,
-                          segments: summary.breakdown.map((b) => ({
-                            name: b.name,
-                            minutes: Number(
-                              (d as Record<string, unknown>)[b.name] ?? 0,
-                            ),
-                          })),
-                        }))}
-                      />
+                      <div className="chart-container">
+                        <ResponsiveContainer
+                          width="100%"
+                          height="100%"
+                          minWidth={0}
+                        >
+                          <BarChart
+                            data={summary.daily}
+                            margin={{
+                              top: 15,
+                              right: 6,
+                              bottom: 0,
+                              left: -24,
+                            }}
+                            accessibilityLayer
+                          >
+                            <CartesianGrid
+                              vertical={false}
+                              stroke="var(--border)"
+                              strokeDasharray="2 6"
+                            />
+                            <XAxis
+                              dataKey="label"
+                              tickLine={false}
+                              axisLine={false}
+                              tick={{ fill: "var(--muted)", fontSize: 11 }}
+                              minTickGap={22}
+                            />
+                            <YAxis
+                              tickLine={false}
+                              axisLine={false}
+                              tick={{ fill: "var(--muted)", fontSize: 11 }}
+                            />
+                            <Tooltip
+                              cursor={{ fill: "var(--subtle)", radius: 8 }}
+                              formatter={(value) => `${value}分`}
+                            />
+                            {summary.breakdown.map((s) => (
+                              <Bar
+                                key={s.name}
+                                dataKey={s.name}
+                                stackId="study"
+                                isAnimationActive={false}
+                                fill={s.color}
+                                stroke="var(--surface)"
+                                strokeWidth={2}
+                                radius={6}
+                                maxBarSize={30}
+                              />
+                            ))}
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
                       <div className="chart-legend">
                         {summary.breakdown.map((s) => (
                           <span key={s.name}>
-                            <i style={subjectDot(s.name)} />
+                            <i style={{ background: s.color }} />
                             {s.name}
                           </span>
                         ))}
@@ -746,23 +779,46 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                         <h3>教科のバランス</h3>
                       </div>
                     </div>
-                    <div className="balance-total">
-                      <strong>
-                        <DotNumber
-                          value={Number((summary.total / 60).toFixed(1))}
-                        />
-                      </strong>
-                      <span>時間</span>
+                    <div className="donut-wrap">
+                      <ResponsiveContainer
+                        width="100%"
+                        height={190}
+                        minWidth={0}
+                      >
+                        <PieChart accessibilityLayer>
+                          <Pie
+                            data={summary.breakdown}
+                            dataKey="minutes"
+                            nameKey="name"
+                            cx="50%"
+                            cy="50%"
+                            innerRadius="70%"
+                            outerRadius="90%"
+                            isAnimationActive={false}
+                            paddingAngle={4}
+                            cornerRadius={8}
+                            stroke="none"
+                          >
+                            {summary.breakdown.map((s) => (
+                              <Cell key={s.name} fill={s.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip formatter={(value) => `${value}分`} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="donut-label">
+                        <span>合計</span>
+                        <strong>
+                          {Number((summary.total / 60).toFixed(1))}
+                          <small>時間</small>
+                        </strong>
+                      </div>
                     </div>
-                    <DotField
-                      items={summary.breakdown}
-                      label={`教科の割合。${summary.breakdown.map((b) => `${b.name} ${b.share.toFixed(0)}%`).join("、")}`}
-                    />
                     <ul className="subject-list">
                       {summary.breakdown.map((s) => (
                         <li key={s.name}>
                           <span>
-                            <i style={subjectDot(s.name)} />
+                            <i style={{ background: s.color }} />
                             {s.name}
                           </span>
                           <strong>{minutesLabel(s.minutes)}</strong>
@@ -844,8 +900,12 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                                 {r.date.slice(5).replace("-", "/")}
                               </td>
                               <td role="cell">
-                                <span className="subject-badge">
-                                  <i style={subjectDot(r.subject)} />
+                                <span
+                                  className="subject-badge"
+                                  style={{
+                                    color: subjectColor(r.subject),
+                                  }}
+                                >
                                   {r.subject}
                                 </span>
                               </td>
@@ -965,7 +1025,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                       height="100%"
                       minWidth={0}
                     >
-                      <LineChart
+                      <AreaChart
                         data={trend}
                         margin={{
                           top: 12,
@@ -975,54 +1035,64 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                         }}
                         accessibilityLayer
                       >
+                        <defs>
+                          <linearGradient
+                            id="trend-fill"
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                          >
+                            <stop
+                              offset="0%"
+                              stopColor="var(--accent)"
+                              stopOpacity={0.75}
+                            />
+                            <stop
+                              offset="100%"
+                              stopColor="var(--slate)"
+                              stopOpacity={0.05}
+                            />
+                          </linearGradient>
+                        </defs>
                         <CartesianGrid
                           vertical={false}
-                          stroke="var(--faint)"
-                          strokeDasharray="1 6"
-                          strokeLinecap="round"
+                          stroke="var(--border)"
+                          strokeDasharray="2 6"
                         />
                         <XAxis
                           dataKey="date"
-                          tickFormatter={(v) =>
-                            `${Number(String(v).slice(5, 7))}/${Number(String(v).slice(8))}`
-                          }
+                          tickFormatter={(v) => `${String(v).slice(5)}週`}
                           tickLine={false}
                           axisLine={false}
-                          tick={{ fill: "var(--muted)", fontSize: 10 }}
+                          tick={{ fill: "var(--muted)", fontSize: 11 }}
                         />
                         <YAxis
                           tickLine={false}
                           axisLine={false}
-                          tickCount={3}
-                          tick={{ fill: "var(--muted)", fontSize: 10 }}
+                          tick={{ fill: "var(--muted)", fontSize: 11 }}
                         />
                         <Tooltip
-                          cursor={{ stroke: "var(--faint)", strokeWidth: 1 }}
                           formatter={(value) => `${value}分`}
                           labelFormatter={(label) => `${label} からの週`}
-                          contentStyle={{ borderRadius: 6, fontSize: 12 }}
                         />
-                        <Line
-                          type="linear"
+                        <Area
+                          type="monotone"
                           isAnimationActive={false}
                           dataKey="minutes"
                           name="学習時間"
-                          stroke="var(--ink)"
-                          strokeWidth={1.25}
-                          dot={{
-                            r: 3.5,
-                            fill: "var(--ink)",
-                            stroke: "var(--bg)",
-                            strokeWidth: 2,
-                          }}
+                          stroke="var(--accent)"
+                          strokeWidth={2.5}
+                          fill="url(#trend-fill)"
+                          dot={false}
                           activeDot={{
                             r: 5,
-                            fill: "var(--signal)",
-                            stroke: "var(--bg)",
-                            strokeWidth: 2,
+                            fill: "var(--accent)",
+                            strokeWidth: 3,
+                            stroke: "var(--surface)",
                           }}
                         />
-                      </LineChart>
+                      </AreaChart>
                     </ResponsiveContainer>
                   </div>
                   <details className="data-details">

@@ -1,9 +1,16 @@
 "use client";
 import { ChevronLeft, ChevronRight, ExternalLink, Target } from "lucide-react";
-import { DotColumns, DotMeter, DotNumber } from "./dot-charts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import {
   minutesLabel,
-  subjectDot,
   type StudyRecord,
   type StudyResponse,
 } from "@/lib/study";
@@ -74,14 +81,16 @@ export function WeeklyGoal({
         ) : progress ? (
           <div className="goal-result">
             <div>
-              <strong>
-                <DotNumber value={progress.percent.toFixed(1)} />%
-              </strong>
+              <strong>{progress.percent.toFixed(1)}%</strong>
               <span>
                 {minutesLabel(total)} / {minutesLabel(goal!.targetMinutes!)}
               </span>
             </div>
-            <DotMeter label="週の目標達成率" percent={progress.percent} />
+            <progress
+              aria-label="週の目標達成率"
+              max={100}
+              value={Math.min(100, progress.percent)}
+            />
             <p>
               {progress.remaining > 0
                 ? `目標まであと ${minutesLabel(progress.remaining)}`
@@ -224,24 +233,54 @@ export function HourlyChart({
         </div>
         <span className="unit-tag">単位：分</span>
       </div>
-      <DotColumns
-        label="時間帯別の学習時間のドットグラフ。数値は下の表にあります。"
-        rows={14}
-        labelEvery={6}
-        columns={result.hours.map((h) => ({
-          key: String(h.hour),
-          label: String(h.hour),
-          title: `${h.hour}:00〜 ${h.total > 0 ? minutesLabel(h.total) : "記録なし"}`,
-          segments: result.subjects.map((s) => ({
-            name: s.name,
-            minutes: h.subjects[s.name] ?? 0,
-          })),
-        }))}
-      />
+      <div className="chart-container">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <BarChart
+            data={result.hours}
+            margin={{ top: 15, right: 6, bottom: 0, left: -24 }}
+            accessibilityLayer
+          >
+            <CartesianGrid
+              vertical={false}
+              stroke="var(--border)"
+              strokeDasharray="2 6"
+            />
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: "var(--muted)", fontSize: 11 }}
+              minTickGap={18}
+            />
+            <YAxis
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: "var(--muted)", fontSize: 11 }}
+            />
+            <Tooltip
+              formatter={(value) => `${Number(Number(value).toFixed(1))}分`}
+            />
+            {result.subjects.map((s) => (
+              <Bar
+                key={s.name}
+                dataKey={(row) => row.subjects[s.name]}
+                name={s.name}
+                stackId="study"
+                fill={s.color}
+                stroke="var(--surface)"
+                strokeWidth={2}
+                radius={5}
+                isAnimationActive={false}
+                maxBarSize={22}
+              />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
       <div className="chart-legend">
         {result.subjects.map((s) => (
           <span key={s.name}>
-            <i style={subjectDot(s.name)} />
+            <i style={{ background: s.color }} />
             {s.name}
           </span>
         ))}
