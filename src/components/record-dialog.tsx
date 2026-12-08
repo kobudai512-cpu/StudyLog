@@ -46,6 +46,9 @@ export default function RecordDialog({
   const [options, setOptions] = useState<RecordOptions | null>(null);
   const [title, setTitle] = useState("");
   const [material, setMaterial] = useState("");
+  // Most records reuse a material, so the list comes first and typing a
+  // new name is a separate step: tapping the field never pops the keyboard.
+  const [typingMaterial, setTypingMaterial] = useState(false);
   const [subject, setSubject] = useState("");
   const [endedAt, setEndedAt] = useState("");
   const [hours, setHours] = useState("");
@@ -86,6 +89,7 @@ export default function RecordDialog({
     setMinutes("");
     setUnit("");
     setMaterial("");
+    setTypingMaterial(false);
   }
   return (
     <>
@@ -214,22 +218,13 @@ export default function RecordDialog({
               maxHours={24}
             />
             {options?.hasMaterial && (
-              <label>
-                Material (optional)
-                <input
-                  aria-label="Material (optional)"
-                  list="record-material-options"
-                  maxLength={100}
-                  value={material}
-                  onChange={(e) => setMaterial(e.target.value)}
-                  placeholder="Pick one or type a new name"
-                />
-                <datalist id="record-material-options">
-                  {options.materials?.map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
-              </label>
+              <MaterialPicker
+                materials={options.materials ?? []}
+                value={material}
+                typing={typingMaterial}
+                onChange={setMaterial}
+                onTyping={setTypingMaterial}
+              />
             )}
             {options?.hasUnit && (
               <label>
@@ -263,5 +258,73 @@ export default function RecordDialog({
         </form>
       </dialog>
     </>
+  );
+}
+
+const NEW_MATERIAL = "__new__";
+
+function MaterialPicker({
+  materials,
+  value,
+  typing,
+  onChange,
+  onTyping,
+}: {
+  materials: string[];
+  value: string;
+  typing: boolean;
+  onChange: (value: string) => void;
+  onTyping: (typing: boolean) => void;
+}) {
+  if (typing || materials.length === 0)
+    return (
+      <div className="material-field">
+        <span className="material-label-row">
+          Material (optional)
+          {materials.length > 0 && (
+            <button
+              type="button"
+              className="material-switch"
+              onClick={() => {
+                onChange("");
+                onTyping(false);
+              }}
+            >
+              Choose from list
+            </button>
+          )}
+        </span>
+        <input
+          aria-label="Material (optional)"
+          autoFocus={materials.length > 0}
+          maxLength={100}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="New material name"
+        />
+      </div>
+    );
+  return (
+    <label>
+      Material (optional)
+      <select
+        aria-label="Material (optional)"
+        value={value}
+        onChange={(e) => {
+          if (e.target.value === NEW_MATERIAL) {
+            onChange("");
+            onTyping(true);
+          } else onChange(e.target.value);
+        }}
+      >
+        <option value="">No material</option>
+        {materials.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+        <option value={NEW_MATERIAL}>+ New material…</option>
+      </select>
+    </label>
   );
 }
