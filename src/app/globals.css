@@ -1240,7 +1240,8 @@ footer > span:first-child {
   padding: 0;
   border: 0;
 }
-.record-dialog label {
+.record-dialog label,
+.record-dialog .material-field {
   display: grid;
   gap: 8px;
   font-size: 13px;
@@ -1259,6 +1260,20 @@ footer > span:first-child {
   background: var(--surface);
   color: var(--ink);
   font-size: 16px;
+}
+.material-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.record-dialog .material-switch {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
 }
 .record-preview {
   background: var(--subtle);

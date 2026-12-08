@@ -1,7 +1,7 @@
 import { addDays, monday, tokyoDate, type Snapshot } from "./study";
 export function demoSnapshot(now = new Date()): Snapshot {
   const today = tokyoDate(now);
-  const subjects = ["数学", "英語", "化学", "物理", "国語"];
+  const subjects = ["数学", "英語", "化学", "物理", "現代文"];
   const titles = [
     "微分・積分の演習",
     "長文読解と単語の復習",
@@ -30,7 +30,7 @@ export function demoSnapshot(now = new Date()): Snapshot {
                 `英語の単語帳（デモ）`,
                 `化学の問題集（デモ）`,
                 `物理の問題集（デモ）`,
-                `国語の問題集（デモ）`,
+                `現代文の問題集（デモ）`,
               ][s],
         unit: ["第3章", "演習ノート", "基礎の確認"][j],
         title: titles[s],

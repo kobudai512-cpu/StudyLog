@@ -44,7 +44,9 @@ export type Range = { start: string; end: string };
 export const SUBJECT_COLORS: Record<string, string> = {
   数学: "#8fb3e6",
   英語: "#b9a2e6",
-  国語: "#ee9bab",
+  現代文: "#ee9bab",
+  古文: "#f0b8d8",
+  漢文: "#9fd6e2",
   化学: "#7fd0b4",
   物理: "#eeb685",
   世界史: "#d8aa9c",

@@ -66,6 +66,10 @@ test("新しい教材名を記録に入力し、保存後の教材フィルタ�
   await dialog.getByLabel("Subject", { exact: true }).selectOption("数学");
   await dialog.getByLabel("Time studied (hours)", { exact: true }).fill("1");
   await dialog.getByLabel("Time studied (minutes)", { exact: true }).fill("10");
+  // Tapping the material field opens the list; typing is a separate choice.
+  await dialog
+    .getByLabel("Material (optional)", { exact: true })
+    .selectOption("__new__");
   await dialog
     .getByLabel("Material (optional)", { exact: true })
     .fill("新しい教材（デモ）");
@@ -80,4 +84,23 @@ test("新しい教材名を記録に入力し、保存後の教材フィルタ�
   await expect(page.locator(".record-table tbody tr")).toHaveCount(1);
   await expect(page.locator(".record-table")).toContainText("教材つきデモ記録");
   await expect(page.locator(".record-table")).toContainText("1h 10m");
+});
+test("記録の教材はタップで一覧から選べ、キーボード入力欄は出ない", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await page.getByRole("button", { name: "Log study", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Log study" });
+  const material = dialog.getByLabel("Material (optional)", { exact: true });
+  // A select, not a text field: on phones it opens the option list directly.
+  await expect(material).toHaveJSProperty("tagName", "SELECT");
+  await material.selectOption("英語の単語帳（デモ）");
+  await expect(material).toHaveValue("英語の単語帳（デモ）");
+  await material.selectOption("__new__");
+  await expect(material).toHaveJSProperty("tagName", "INPUT");
+  await dialog
+    .getByRole("button", { name: "Choose from list", exact: true })
+    .click();
+  await expect(material).toHaveJSProperty("tagName", "SELECT");
+  await expect(material).toHaveValue("");
 });
