@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Plus, X } from "lucide-react";
+import { ChevronDown, ExternalLink, Plus, X } from "lucide-react";
 import DurationInput from "./duration-input";
 import { enqueueRecord } from "./use-record-outbox";
 import { STUDY_LOG_URL } from "@/lib/study-features";
@@ -261,8 +261,9 @@ export default function RecordDialog({
   );
 }
 
-const NEW_MATERIAL = "__new__";
-
+// Tapping the material field must never raise the keyboard, so the list
+// is a button-driven panel rather than a form control: opening it blurs
+// whatever text field had focus, which closes the phone's keyboard.
 function MaterialPicker({
   materials,
   value,
@@ -276,6 +277,11 @@ function MaterialPicker({
   onChange: (value: string) => void;
   onTyping: (typing: boolean) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open) list.current?.scrollIntoView({ block: "nearest" });
+  }, [open]);
   if (typing || materials.length === 0)
     return (
       <div className="material-field">
@@ -304,27 +310,69 @@ function MaterialPicker({
         />
       </div>
     );
+  const pick = (next: string) => {
+    onChange(next);
+    setOpen(false);
+  };
   return (
-    <label>
-      Material (optional)
-      <select
+    <div className="material-field">
+      <span>Material (optional)</span>
+      <button
+        type="button"
+        className="material-trigger"
         aria-label="Material (optional)"
-        value={value}
-        onChange={(e) => {
-          if (e.target.value === NEW_MATERIAL) {
-            onChange("");
-            onTyping(true);
-          } else onChange(e.target.value);
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        data-value={value}
+        onClick={() => {
+          (document.activeElement as HTMLElement | null)?.blur();
+          setOpen((v) => !v);
         }}
       >
-        <option value="">No material</option>
-        {materials.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
-        ))}
-        <option value={NEW_MATERIAL}>+ New material…</option>
-      </select>
-    </label>
+        <span className={value ? undefined : "placeholder"}>
+          {value || "No material"}
+        </span>
+        <ChevronDown size={18} aria-hidden />
+      </button>
+      {open && (
+        <div
+          ref={list}
+          className="material-list"
+          role="listbox"
+          aria-label="Materials"
+        >
+          <button
+            type="button"
+            role="option"
+            aria-selected={value === ""}
+            onClick={() => pick("")}
+          >
+            No material
+          </button>
+          {materials.map((name) => (
+            <button
+              type="button"
+              role="option"
+              key={name}
+              aria-selected={value === name}
+              onClick={() => pick(name)}
+            >
+              {name}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="material-new"
+            onClick={() => {
+              setOpen(false);
+              onChange("");
+              onTyping(true);
+            }}
+          >
+            + New material…
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

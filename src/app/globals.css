@@ -1275,6 +1275,54 @@ footer > span:first-child {
   font-size: 12px;
   cursor: pointer;
 }
+.record-dialog .material-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+.record-dialog .material-trigger .placeholder {
+  color: var(--muted);
+}
+.record-dialog .material-list {
+  display: grid;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--subtle);
+}
+.record-dialog .material-list button {
+  padding: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.record-dialog .material-list button:last-child {
+  border-bottom: 0;
+}
+.record-dialog .material-list button[aria-selected="true"] {
+  background: var(--subtle);
+  color: var(--accent);
+}
+.record-dialog .material-list .material-new {
+  color: var(--accent);
+}
 .record-preview {
   background: var(--subtle);
   border-radius: 5px;
@@ -2605,7 +2653,8 @@ progress::-moz-progress-bar {
 }
 .record-dialog input,
 .record-dialog select,
-.record-dialog textarea {
+.record-dialog textarea,
+.record-dialog .material-trigger {
   border-radius: 12px;
   background: var(--subtle);
   border-color: transparent;
