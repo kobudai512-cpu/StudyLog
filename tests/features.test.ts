@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   goalProgress,
+  heatmapLevel,
   hourlyStudy,
   monthCalendar,
   shiftedWeek,
   shiftMonth,
+  yearHeatmap,
 } from "@/lib/study-features";
 import { normalizePages, type RawPage } from "@/lib/notion-schema";
 import { aggregate, type StudyRecord } from "@/lib/study";
@@ -255,5 +257,48 @@ describe("Notionの週目標", () => {
     );
     expect(result.goals).toHaveLength(0);
     expect(result.goalIssues).toHaveLength(5);
+  });
+});
+
+describe("yearHeatmap", () => {
+  const rec = (date: string, durationMinutes: number, subject = "数学") => ({
+    id: `${date}-${durationMinutes}-${subject}`,
+    date,
+    subject,
+    durationMinutes,
+    title: "",
+    notionUrl: "",
+    updatedAt: "",
+  });
+  it("52 週を週ごとの列(月〜日)に並べ、今日より後は空にする", () => {
+    const map = yearHeatmap(
+      [rec("2026-12-18", 150), rec("2026-12-17", 30), rec("2026-12-16", 45)],
+      "2026-12-18",
+    );
+    expect(map.weeks).toHaveLength(52);
+    expect(map.weeks.every((w) => w.length === 7)).toBe(true);
+    expect(map.start).toBe("2025-12-22");
+    const last = map.weeks.at(-1)!;
+    expect(last[0].date).toBe("2026-12-14");
+    expect(last[4]).toMatchObject({ date: "2026-12-18", level: 3 });
+    expect(last[3].level).toBe(1);
+    expect(last[5].future).toBe(true);
+    expect(map.total).toBe(225);
+    expect(map.recordedDays).toBe(3);
+    expect(map.streak).toBe(3);
+    expect(map.months[0]).toEqual({ week: 1, month: "2026-01" });
+  });
+  it("科目で絞り込み、今日がまだでも昨日までの連続日数を数える", () => {
+    const map = yearHeatmap(
+      [rec("2026-12-17", 300), rec("2026-12-16", 60, "英語")],
+      "2026-12-18",
+      "数学",
+    );
+    expect(map.total).toBe(300);
+    expect(map.streak).toBe(1);
+    expect(map.weeks.at(-1)![3].level).toBe(4);
+    expect(heatmapLevel(0)).toBe(0);
+    expect(heatmapLevel(59)).toBe(1);
+    expect(heatmapLevel(60)).toBe(2);
   });
 });

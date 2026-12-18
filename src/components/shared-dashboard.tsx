@@ -28,7 +28,13 @@ import {
   type StudyRecord,
 } from "@/lib/study";
 import type { SharedStudy } from "@/lib/shared-study";
-import { StudyCalendar } from "./study-features";
+import {
+  HourlyChart,
+  StudyCalendar,
+  StudyHeatmap,
+  WeeklyTrend,
+} from "./study-features";
+import MaterialRanking from "./material-ranking";
 
 export default function SharedDashboard({
   token,
@@ -96,6 +102,21 @@ export default function SharedDashboard({
     notionUrl: "",
     updatedAt: "",
   }));
+  // Individual sessions, for the charts that need materials or end times.
+  const sessions: StudyRecord[] = (data?.records || []).map((r, i) => ({
+    ...r,
+    id: `s${i}`,
+    notionUrl: "",
+    updatedAt: "",
+  }));
+  const trend =
+    data && today
+      ? aggregate(
+          records,
+          { start: addDays(monday(today), -49), end: today },
+          subject,
+        ).weekly
+      : [];
   const start = today ? addDays(monday(today), offset * 7) : "";
   const end = offset === 0 ? today : addDays(start || "2000-01-01", 6);
   const week =
@@ -353,6 +374,18 @@ export default function SharedDashboard({
                 <p>No records match these filters this week.</p>
               )}
             </section>
+            <MaterialRanking
+              records={sessions}
+              range={{ start, end }}
+              subject={subject}
+            />
+            <StudyHeatmap
+              records={records}
+              subject={subject}
+              today={today}
+              selectedDate={selectedDay || undefined}
+              onDay={setSelectedDay}
+            />
             <StudyCalendar
               records={records}
               month={month || today.slice(0, 7)}
@@ -381,6 +414,12 @@ export default function SharedDashboard({
                 ))}
               </section>
             )}
+            <HourlyChart
+              records={sessions}
+              date={selectedDay || today}
+              subject={subject}
+            />
+            <WeeklyTrend trend={trend} />
             <p className="sync-line">
               {data.stale
                 ? "Showing the last synced data."

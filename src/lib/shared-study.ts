@@ -18,6 +18,7 @@ export type SharedStudy = {
     | "material"
     | "unit"
     | "memo"
+    | "endedAt"
   >[];
   days: { date: string; subject: string; minutes: number }[];
   goals: { weekStart: string; targetMinutes: number | null; memo?: string }[];
@@ -38,6 +39,9 @@ export function toSharedStudy(data: StudyResponse): SharedStudy {
       continue;
     const { date, subject, durationMinutes, title, material, unit, memo } =
       record;
+    // The end time is shared so the read-only page can draw the
+    // study-time-by-hour chart (approved by the owner).
+    const endedAt = estimatedInterval(record) ? record.endedAt : undefined;
     records.push({
       date,
       subject,
@@ -46,6 +50,7 @@ export function toSharedStudy(data: StudyResponse): SharedStudy {
       material,
       unit,
       memo,
+      ...(endedAt ? { endedAt } : {}),
     });
     const interval = estimatedInterval(record);
     const start = interval ? tokyoDate(new Date(interval.start)) : record.date;

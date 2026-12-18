@@ -148,3 +148,40 @@ test("存在しない共有リンクから実データを取得できない", as
   ).toContainText("共有リンクは無効");
   await expect(page.locator(".shared-total")).toHaveCount(0);
 });
+
+test("芝ヒートマップは週ごとの列で並び、日を押すとその日を選ぶ", async ({
+  page,
+}) => {
+  for (const url of ["/demo", "/demo/share"]) {
+    await page.goto(url);
+    const heatmap = page.getByRole("region", { name: "Study heatmap" });
+    await expect(heatmap).toBeVisible();
+    const today = tokyoDate();
+    const cell = heatmap.locator(`button[data-date="${today}"]`);
+    await expect(cell).toBeVisible();
+    expect(
+      await heatmap.locator("button.heatmap-cell").count(),
+    ).toBeGreaterThan(350);
+    const start = monday(today);
+    const box = await heatmap
+      .locator(`button[data-date="${start}"]`)
+      .boundingBox();
+    const todayBox = await cell.boundingBox();
+    // Monday and today sit in the same column (one column per week).
+    if (start !== today) expect(Math.abs(box!.x - todayBox!.x)).toBeLessThan(2);
+    await cell.click();
+    await expect(cell).toHaveAttribute("aria-pressed", "true");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await expect(
+    page.getByRole("region", { name: "Study time by hour" }),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "By material" })).toBeVisible();
+  await expect(
+    page.locator("section.weekly-panel").getByText("Weekly trend"),
+  ).toBeVisible();
+});

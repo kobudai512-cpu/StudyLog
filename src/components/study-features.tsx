@@ -1,6 +1,9 @@
 "use client";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, Target } from "lucide-react";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -10,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import {
+  addDays,
   minutesLabel,
   type StudyRecord,
   type StudyResponse,
@@ -19,6 +23,7 @@ import {
   hourlyStudy,
   monthCalendar,
   shiftMonth,
+  yearHeatmap,
 } from "@/lib/study-features";
 
 import { GOALS_URL } from "@/lib/goals";
@@ -343,6 +348,254 @@ export function HourlyChart({
             </tbody>
           </table>
         </div>
+      </details>
+    </section>
+  );
+}
+
+const HEATMAP_LEGEND = ["No record", "Under 1h", "1–2h", "2–4h", "4h+"];
+const WEEKDAY_LABELS = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
+
+export function StudyHeatmap({
+  records,
+  subject,
+  today,
+  selectedDate,
+  onDay,
+}: {
+  records: StudyRecord[];
+  subject: string;
+  today: string;
+  selectedDate?: string;
+  onDay: (date: string) => void;
+}) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const map = yearHeatmap(records, today, subject);
+  const focusDate =
+    selectedDate && selectedDate >= map.start && selectedDate <= today
+      ? selectedDate
+      : today;
+  // Start scrolled to the newest week, like GitHub on a narrow screen.
+  useEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, []);
+  function move(event: KeyboardEvent<HTMLDivElement>) {
+    const step = {
+      ArrowLeft: -7,
+      ArrowRight: 7,
+      ArrowUp: -1,
+      ArrowDown: 1,
+    }[event.key];
+    const current = (event.target as HTMLElement).dataset.date;
+    if (!step || !current) return;
+    event.preventDefault();
+    const next = addDays(current, step);
+    if (next < map.start || next > today) return;
+    grid.current
+      ?.querySelector<HTMLButtonElement>(`[data-date="${next}"]`)
+      ?.focus();
+  }
+  return (
+    <section
+      id="heatmap"
+      tabIndex={-1}
+      className="panel heatmap-panel"
+      aria-label="Study heatmap"
+    >
+      <div className="panel-heading">
+        <div>
+          <h3>Study heatmap</h3>
+          <p>Last 12 months · {subject === "all" ? "All subjects" : subject}</p>
+        </div>
+      </div>
+      <div className="heatmap-summary">
+        <span>
+          <strong>{minutesLabel(map.total)}</strong> total
+        </span>
+        <span>
+          <strong>{map.recordedDays}</strong> days studied
+        </span>
+        <span>
+          <strong>{map.streak}</strong> day streak
+        </span>
+      </div>
+      <div className="heatmap-scroll" ref={scroller}>
+        <div
+          className="heatmap-grid"
+          ref={grid}
+          role="group"
+          aria-label="Study time per day, one column per week"
+          onKeyDown={move}
+        >
+          {map.months.map((m) => (
+            <span
+              key={m.month}
+              className="heatmap-month"
+              style={{ gridColumn: m.week + 2 }}
+              aria-hidden="true"
+            >
+              {new Date(`${m.month}-01T00:00:00Z`).toLocaleDateString("en-US", {
+                month: "short",
+                timeZone: "UTC",
+              })}
+            </span>
+          ))}
+          {WEEKDAY_LABELS.map((label, i) => (
+            <span
+              key={i}
+              className="heatmap-weekday"
+              style={{ gridRow: i + 2 }}
+              aria-hidden="true"
+            >
+              {label}
+            </span>
+          ))}
+          {map.weeks.flatMap((week, w) =>
+            week.map((day, d) =>
+              day.future ? (
+                <span
+                  key={day.date}
+                  className="heatmap-cell is-future"
+                  style={{ gridColumn: w + 2, gridRow: d + 2 }}
+                  aria-hidden="true"
+                />
+              ) : (
+                <button
+                  key={day.date}
+                  data-date={day.date}
+                  data-level={day.level}
+                  tabIndex={day.date === focusDate ? 0 : -1}
+                  className={`heatmap-cell${day.date === today ? " is-today" : ""}`}
+                  style={{ gridColumn: w + 2, gridRow: d + 2 }}
+                  aria-pressed={selectedDate === day.date}
+                  aria-label={`${day.date} ${day.recorded ? minutesLabel(day.total) : "no record"}`}
+                  title={`${day.date} · ${day.recorded ? minutesLabel(day.total) : "No record"}`}
+                  onClick={() => onDay(day.date)}
+                />
+              ),
+            ),
+          )}
+        </div>
+      </div>
+      <div className="heatmap-legend" aria-label="Color scale">
+        <span>Less</span>
+        {HEATMAP_LEGEND.map((label, level) => (
+          <i
+            key={label}
+            className="heatmap-cell"
+            data-level={level}
+            title={label}
+            aria-label={label}
+            role="img"
+          />
+        ))}
+        <span>More</span>
+      </div>
+    </section>
+  );
+}
+
+export function WeeklyTrend({
+  trend,
+}: {
+  trend: { date: string; minutes: number; recorded: boolean }[];
+}) {
+  return (
+    <section id="weekly" tabIndex={-1} className="panel weekly-panel">
+      <div className="panel-heading">
+        <div>
+          <h3>Weekly trend</h3>
+          <p>Last 8 weeks · this week so far</p>
+        </div>
+        <span className="unit-tag">minutes</span>
+      </div>
+      <div className="weekly-chart">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <AreaChart
+            data={trend}
+            margin={{
+              top: 12,
+              right: 14,
+              left: -24,
+              bottom: 0,
+            }}
+            accessibilityLayer
+          >
+            <defs>
+              <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop
+                  offset="0%"
+                  stopColor="var(--accent)"
+                  stopOpacity={0.75}
+                />
+                <stop
+                  offset="100%"
+                  stopColor="var(--slate)"
+                  stopOpacity={0.05}
+                />
+              </linearGradient>
+            </defs>
+            <CartesianGrid
+              vertical={false}
+              stroke="var(--border)"
+              strokeDasharray="2 6"
+            />
+            <XAxis
+              dataKey="date"
+              tickFormatter={(v) => String(v).slice(5).replace("-", "/")}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: "var(--muted)", fontSize: 11 }}
+            />
+            <YAxis
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: "var(--muted)", fontSize: 11 }}
+            />
+            <Tooltip
+              formatter={(value) => `${value} min`}
+              labelFormatter={(label) => `Week of ${label}`}
+            />
+            <Area
+              type="monotone"
+              isAnimationActive={false}
+              dataKey="minutes"
+              name="Study time"
+              stroke="var(--accent)"
+              strokeWidth={2.5}
+              fill="url(#trend-fill)"
+              dot={false}
+              activeDot={{
+                r: 5,
+                fill: "var(--accent)",
+                strokeWidth: 3,
+                stroke: "var(--surface)",
+              }}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+      <details className="data-details">
+        <summary>Show weekly numbers</summary>
+        <table>
+          <caption className="sr-only">Weekly totals</caption>
+          <thead>
+            <tr>
+              <th>Week of</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {trend.map((w) => (
+              <tr key={w.date}>
+                <td>{w.date}</td>
+                <td>{w.recorded ? minutesLabel(w.minutes) : "No record"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </details>
     </section>
   );

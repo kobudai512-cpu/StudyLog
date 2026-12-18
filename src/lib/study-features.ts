@@ -107,3 +107,56 @@ export function hourlyStudy(
     total: summary.total,
   };
 }
+
+// GitHub-style contribution grid: one column per week (Mon–Sun), the last
+// 52 weeks ending with the current one. Days after today stay empty.
+export const HEATMAP_WEEKS = 52;
+export const HEATMAP_LEVELS = [0, 1, 60, 120, 240] as const;
+export function heatmapLevel(minutes: number) {
+  let level = 0;
+  for (let i = 1; i < HEATMAP_LEVELS.length; i++)
+    if (minutes >= HEATMAP_LEVELS[i]) level = i;
+  return minutes > 0 ? Math.max(1, level) : 0;
+}
+export function yearHeatmap(
+  records: StudyRecord[],
+  today: string,
+  subject = "all",
+) {
+  const start = addDays(monday(today), -(HEATMAP_WEEKS - 1) * 7);
+  const daily = aggregate(records, { start, end: today }, subject).daily;
+  const byDate = new Map(daily.map((d) => [d.date, d]));
+  const weeks = Array.from({ length: HEATMAP_WEEKS }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => {
+      const date = addDays(start, w * 7 + d);
+      const day = byDate.get(date);
+      const total = day?.total ?? 0;
+      return {
+        date,
+        future: date > today,
+        recorded: day?.recorded ?? false,
+        total,
+        level: heatmapLevel(total),
+      };
+    }),
+  );
+  // Label a column when the 1st of a month falls in it.
+  const months = weeks.flatMap((week, i) => {
+    const first = week.find((d) => d.date.endsWith("-01"));
+    return first ? [{ week: i, month: first.date.slice(0, 7) }] : [];
+  });
+  let streak = 0;
+  for (let i = daily.length - 1; i >= 0; i--) {
+    if (daily[i].recorded) streak++;
+    else if (i === daily.length - 1) continue;
+    else break;
+  }
+  return {
+    start,
+    weeks,
+    months,
+    total: daily.reduce((sum, d) => sum + d.total, 0),
+    recordedDays: daily.filter((d) => d.recorded).length,
+    streak,
+  };
+}
