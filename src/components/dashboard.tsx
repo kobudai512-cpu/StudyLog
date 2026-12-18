@@ -44,6 +44,7 @@ import { clearRecordOptions } from "@/lib/record-options-cache";
 import MaterialRanking from "./material-ranking";
 import { filterMaterial } from "@/lib/materials";
 import ShareDialog from "./share-dialog";
+import StudyTotals from "./study-totals";
 import { demoSnapshot } from "@/lib/demo";
 import {
   addDays,
@@ -80,6 +81,8 @@ type Props = {
   mode: "demo" | "live";
   authenticated: boolean;
   authReady: boolean;
+  // "totals" shows only today's, this week's and this month's totals.
+  view?: "full" | "totals";
 };
 const PERIODS: [Period, string][] = [
   ["today", "Today"],
@@ -87,7 +90,12 @@ const PERIODS: [Period, string][] = [
   ["month", "This month"],
   ["custom", "Custom"],
 ];
-export default function Dashboard({ mode, authenticated, authReady }: Props) {
+export default function Dashboard({
+  mode,
+  authenticated,
+  authReady,
+  view = "full",
+}: Props) {
   useSessionRenewal(authenticated);
   const [data, setData] = useState<StudyResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -348,8 +356,24 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
       )}
       <main id="overview" tabIndex={-1}>
         <div className="heading-row">
-          <div>
+          <div className="heading-title">
             <h1>Study Log</h1>
+            {canRead && (
+              <Link
+                className="view-link"
+                href={
+                  view === "totals"
+                    ? mode === "demo"
+                      ? "/demo"
+                      : "/"
+                    : mode === "demo"
+                      ? "/demo/totals"
+                      : "/totals"
+                }
+              >
+                {view === "totals" ? "Dashboard" : "Totals"}
+              </Link>
+            )}
           </div>
           {canRead && (
             <div className="page-actions">
@@ -410,6 +434,15 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
               Only allowed Google accounts can see real data.
             </small>
           </section>
+        ) : view === "totals" ? (
+          <StudyTotals
+            records={baseRecords}
+            today={today}
+            loading={loading}
+            syncedAt={data?.syncedAt}
+            error={shownError}
+            onRefresh={() => void load(true)}
+          />
         ) : (
           <>
             <section className="toolbar" aria-label="Filters">
