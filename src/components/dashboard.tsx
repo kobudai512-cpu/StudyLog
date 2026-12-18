@@ -44,7 +44,6 @@ import { clearRecordOptions } from "@/lib/record-options-cache";
 import MaterialRanking from "./material-ranking";
 import { filterMaterial } from "@/lib/materials";
 import ShareDialog from "./share-dialog";
-import StudyTotals from "./study-totals";
 import { demoSnapshot } from "@/lib/demo";
 import {
   addDays,
@@ -81,8 +80,6 @@ type Props = {
   mode: "demo" | "live";
   authenticated: boolean;
   authReady: boolean;
-  // "totals" shows only today's, this week's and this month's totals.
-  view?: "full" | "totals";
 };
 const PERIODS: [Period, string][] = [
   ["today", "Today"],
@@ -90,12 +87,7 @@ const PERIODS: [Period, string][] = [
   ["month", "This month"],
   ["custom", "Custom"],
 ];
-export default function Dashboard({
-  mode,
-  authenticated,
-  authReady,
-  view = "full",
-}: Props) {
+export default function Dashboard({ mode, authenticated, authReady }: Props) {
   useSessionRenewal(authenticated);
   const [data, setData] = useState<StudyResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -319,6 +311,19 @@ export default function Dashboard({
         : [],
     [records, today, subject],
   );
+  // Today, this week and this month side by side in the main card, with the
+  // same subject and material filters as the rest of the page.
+  const quickTotals = useMemo(
+    () =>
+      today
+        ? (["today", "week", "month"] as const).map((p) => ({
+            period: p,
+            label: p === "today" ? "Today" : p === "week" ? "Week" : "Month",
+            minutes: aggregate(records, periodRange(p, today), subject).total,
+          }))
+        : [],
+    [records, today, subject],
+  );
   const shownError =
     scenario === "error"
       ? "Demo: could not reach Notion. Showing the last synced data."
@@ -356,24 +361,8 @@ export default function Dashboard({
       )}
       <main id="overview" tabIndex={-1}>
         <div className="heading-row">
-          <div className="heading-title">
+          <div>
             <h1>Study Log</h1>
-            {canRead && (
-              <Link
-                className="view-link"
-                href={
-                  view === "totals"
-                    ? mode === "demo"
-                      ? "/demo"
-                      : "/"
-                    : mode === "demo"
-                      ? "/demo/totals"
-                      : "/totals"
-                }
-              >
-                {view === "totals" ? "Dashboard" : "Totals"}
-              </Link>
-            )}
           </div>
           {canRead && (
             <div className="page-actions">
@@ -434,15 +423,6 @@ export default function Dashboard({
               Only allowed Google accounts can see real data.
             </small>
           </section>
-        ) : view === "totals" ? (
-          <StudyTotals
-            records={baseRecords}
-            today={today}
-            loading={loading}
-            syncedAt={data?.syncedAt}
-            error={shownError}
-            onRefresh={() => void load(true)}
-          />
         ) : (
           <>
             <section className="toolbar" aria-label="Filters">
@@ -642,23 +622,40 @@ export default function Dashboard({
               <>
                 <section className="stats-grid" aria-label="Summary">
                   <article className="stat-card featured">
-                    <div className="stat-label">
-                      <span>{periodLabel} · Study time</span>
-                      <span className="stat-icon">
-                        <Clock3 size={18} />
-                      </span>
+                    <div className="featured-main">
+                      <div className="stat-label">
+                        <span>{periodLabel} · Study time</span>
+                        <span className="stat-icon">
+                          <Clock3 size={18} />
+                        </span>
+                      </div>
+                      <div className="stat-value">
+                        {Math.floor(displayedWeek.current.total / 60)}
+                        <span>h</span>{" "}
+                        {Number((displayedWeek.current.total % 60).toFixed(1))}
+                        <span>m</span>
+                      </div>
+                      <div className="stat-foot">
+                        {displayedWeek.current.records.length} records{" "}
+                        <span className="tiny-dot" />{" "}
+                        {subject === "all" ? "All subjects" : subject}
+                      </div>
                     </div>
-                    <div className="stat-value">
-                      {Math.floor(displayedWeek.current.total / 60)}
-                      <span>h</span>{" "}
-                      {Number((displayedWeek.current.total % 60).toFixed(1))}
-                      <span>m</span>
-                    </div>
-                    <div className="stat-foot">
-                      {displayedWeek.current.records.length} records{" "}
-                      <span className="tiny-dot" />{" "}
-                      {subject === "all" ? "All subjects" : subject}
-                    </div>
+                    <dl className="quick-totals" aria-label="Totals">
+                      {quickTotals.map((t) => (
+                        <div
+                          key={t.period}
+                          className={
+                            period === t.period && weekOffset === 0
+                              ? "current"
+                              : ""
+                          }
+                        >
+                          <dt>{t.label}</dt>
+                          <dd>{minutesLabel(t.minutes)}</dd>
+                        </div>
+                      ))}
+                    </dl>
                   </article>
                   <article className="stat-card">
                     <div className="stat-label">

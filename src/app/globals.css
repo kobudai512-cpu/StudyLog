@@ -2801,102 +2801,54 @@ footer {
   }
 }
 
-/* Totals view: today, this week and this month on one screen. */
-.view-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: var(--subtle);
-  color: var(--ink);
-  font-size: 13px;
-  text-decoration: none;
-  transition: background 0.15s;
-}
-.view-link:hover {
-  background: var(--selected);
-}
-.totals-sync {
+
+/* Today / this week / this month beside the big number in the main card. */
+.stat-card.featured {
   display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 4px 0 16px;
-  font-size: 12px;
 }
-.totals-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-}
-.totals-card {
+.featured-main {
   min-width: 0;
-  padding: 24px 26px 22px;
-  border-radius: var(--radius);
-  background: var(--surface);
+  flex: 1;
 }
-.totals-card.featured {
-  background: var(--sand-glow);
-  color: var(--accent-ink);
-}
-.totals-label {
+.quick-totals {
+  margin: 0;
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.totals-range,
-.totals-foot {
-  color: var(--muted);
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
   font-size: 12px;
-  font-weight: 400;
-}
-.totals-card.featured .totals-range,
-.totals-card.featured .totals-foot,
-.totals-card.featured .totals-value > span {
-  color: #2a2433b3;
-}
-.totals-card.featured .tiny-dot {
-  background: #2a243380;
-}
-.totals-value {
-  margin: 18px 0 10px;
-  font-size: 52px;
-  line-height: 1.1;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  line-height: 1.4;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.totals-value > span {
-  margin: 0 4px;
-  font-size: 16px;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--muted);
-}
-.totals-note {
-  margin: 16px 0 0;
-  color: var(--faint);
-  font-size: 11px;
-}
-@media (max-width: 760px) {
-  .totals-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .totals-card {
-    padding: 20px 22px 18px;
-  }
-  .totals-value {
-    margin: 12px 0 6px;
-    font-size: 44px;
-  }
-}
-.heading-title {
+.quick-totals > div {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 10px;
+  color: #2a2433b3;
+}
+.quick-totals dt,
+.quick-totals dd {
+  margin: 0;
+}
+.quick-totals dd {
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+.quick-totals > .current dt {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+@media (max-width: 360px) {
+  .stat-card.featured {
+    gap: 8px;
+  }
+  .quick-totals {
+    font-size: 11px;
+  }
+  .quick-totals > div {
+    gap: 6px;
+  }
 }
