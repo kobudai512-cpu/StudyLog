@@ -30,20 +30,14 @@ test("狭い画面でも主要な操作が画面内に収まる", async ({ page 
   ).toBeFocused();
 });
 
-test("今日・今週・今月の合計だけを一画面で見られる", async ({ page }) => {
+test("メインのカードに今日・今週・今月の合計が並ぶ", async ({ page }) => {
   await page.goto("/demo");
-  await page.getByRole("link", { name: "Totals", exact: true }).click();
-  await expect(page).toHaveURL(/\/demo\/totals$/);
-  for (const label of ["Today", "This week", "This month"])
+  const totals = page.locator(".stat-card.featured .quick-totals");
+  for (const label of ["Today", "Week", "Month"])
     await expect(
-      page.getByRole("article", { name: `${label} study time` }),
+      totals
+        .locator("div")
+        .filter({ has: page.getByText(label, { exact: true }) }),
     ).toContainText(/\d+h \d+(\.\d)?m/);
-  await expect(page.locator(".record-table")).toHaveCount(0);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
-  await expect(page).toHaveURL(/\/demo$/);
+  await expect(page.getByRole("link", { name: "Totals" })).toHaveCount(0);
 });
