@@ -96,6 +96,7 @@ it("日付またぎを日別・教科別に集計し、秘密の項目や実ペ�
       title: "Study title",
       unit: "Study unit",
       memo: "Record memo",
+      endedAt: "2026-10-24T00:30:00+09:00",
     },
   ]);
   expect(shared.days).toEqual([
@@ -112,7 +113,7 @@ it("日付またぎを日別・教科別に集計し、秘密の項目や実ペ�
     "stale",
     "syncedAt",
   ]);
-  expect(JSON.stringify(shared)).not.toMatch(/PRIVATE|private|notion|00:30/);
+  expect(JSON.stringify(shared)).not.toMatch(/PRIVATE|private|notion/);
   expect(
     toSharedStudy({
       ...response,

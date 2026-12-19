@@ -12,7 +12,7 @@ export default function MaterialRanking({
   records: StudyRecord[];
   range: Range;
   subject: string;
-  onSelect: (value: string) => void;
+  onSelect?: (value: string) => void;
 }) {
   const [sort, setSort] = useState<MaterialSort>("time-desc");
   const rows = materialRanking(records, range, subject, sort);
@@ -69,14 +69,20 @@ export default function MaterialRanking({
               <tr key={r.name}>
                 <td>{i + 1}</td>
                 <td>
-                  <button
-                    onClick={() =>
-                      onSelect(r.name ? `book:${r.name}` : "unset")
-                    }
-                    aria-label={`Filter by ${r.name || "no material"}`}
-                  >
-                    {r.name || "No material"}
-                  </button>
+                  {onSelect ? (
+                    <button
+                      onClick={() =>
+                        onSelect(r.name ? `book:${r.name}` : "unset")
+                      }
+                      aria-label={`Filter by ${r.name || "no material"}`}
+                    >
+                      {r.name || "No material"}
+                    </button>
+                  ) : (
+                    <span className="material-name">
+                      {r.name || "No material"}
+                    </span>
+                  )}
                   <div className="material-share-track">
                     <span style={{ width: `${r.share}%` }} />
                   </div>
@@ -96,8 +102,10 @@ export default function MaterialRanking({
         <p className="empty-records">No records in this period yet.</p>
       )}
       <p className="material-note">
-        Tap a material to filter the charts, calendar and records by it. Ranks
-        follow the selected period and subject.
+        {onSelect
+          ? "Tap a material to filter the charts, calendar and records by it. "
+          : ""}
+        Ranks follow the selected period and subject.
       </p>
     </section>
   );
