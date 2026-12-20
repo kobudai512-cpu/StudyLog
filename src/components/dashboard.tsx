@@ -271,8 +271,15 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
       };
     }
   }
-  const priorTotal =
-    today && summary ? aggregate(records, previousRange, subject).total : 0;
+  const priorTotal = useMemo(
+    () =>
+      today && previousRange.start
+        ? aggregate(records, previousRange, subject).total
+        : 0,
+    // previousRange is rebuilt on every render; its dates are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [records, previousRange.start, previousRange.end, subject, today],
+  );
   const displayedWeek = summary
     ? {
         current: summary,
