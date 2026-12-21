@@ -2,7 +2,15 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ExternalLink, Plus, X } from "lucide-react";
 import DurationInput from "./duration-input";
+import TimerButton from "./timer-button";
 import { enqueueRecord } from "./use-record-outbox";
+import {
+  clearTimer,
+  resumeTimer,
+  startTimer,
+  stopTimer,
+  useStudyTimer,
+} from "./use-study-timer";
 import { STUDY_LOG_URL } from "@/lib/study-features";
 import {
   estimatedInterval,
@@ -20,6 +28,7 @@ import {
   refreshRecordOptions,
   rememberMaterial,
 } from "@/lib/record-options-cache";
+import { timerFields } from "@/lib/study-timer";
 
 const DEMO_OPTIONS: RecordOptions = {
   enabled: true,
@@ -57,13 +66,27 @@ export default function RecordDialog({
   const [unit, setUnit] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const timer = useStudyTimer(mode);
+  // Set while the form holds a stopped timer's time.
+  const [timed, setTimed] = useState<"filled" | "too-long" | null>(null);
   useEffect(() => {
     // Warm the form's choices while the dashboard loads.
     if (mode === "live") void refreshRecordOptions().catch(() => {});
   }, [mode]);
-  async function open() {
+  async function open(fromTimer = false) {
+    const stopped = fromTimer ? stopTimer(mode) : null;
     dialog.current?.showModal();
-    setEndedAt(tokyoDateTimeInput());
+    if (stopped) {
+      const fields = timerFields(stopped.startedAt, stopped.stoppedAt);
+      setEndedAt(fields.endedAt);
+      setHours(fields.hours);
+      setMinutes(fields.minutes);
+      setTimed(fields.tooLong ? "too-long" : "filled");
+    } else {
+      setEndedAt(tokyoDateTimeInput());
+      // A time left by the timer does not belong to a hand-written record.
+      if (timed) clearTimed();
+    }
     setError("");
     if (mode === "demo") {
       setOptions(DEMO_OPTIONS);
@@ -83,7 +106,13 @@ export default function RecordDialog({
       setLoading(false);
     }
   }
+  function clearTimed() {
+    setHours("");
+    setMinutes("");
+    setTimed(null);
+  }
   function reset() {
+    setTimed(null);
     setTitle("");
     setHours("");
     setMinutes("");
@@ -93,6 +122,11 @@ export default function RecordDialog({
   }
   return (
     <>
+      <TimerButton
+        timer={timer}
+        onStart={() => startTimer(mode)}
+        onStop={() => void open(true)}
+      />
       <button
         type="button"
         className="record-shortcut"
@@ -163,10 +197,40 @@ export default function RecordDialog({
               enqueueRecord(input);
               if (input.material) rememberMaterial(input.material);
             }
+            if (timed) clearTimer(mode);
             reset();
             dialog.current?.close();
           }}
         >
+          {timed && (
+            <div className="timer-note">
+              <span>
+                {timed === "filled"
+                  ? "Time filled in from your timer"
+                  : "Timer ran over 24h. Enter the time yourself."}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  resumeTimer(mode);
+                  clearTimed();
+                  dialog.current?.close();
+                }}
+              >
+                Keep timing
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  clearTimer(mode);
+                  clearTimed();
+                  dialog.current?.close();
+                }}
+              >
+                Discard
+              </button>
+            </div>
+          )}
           {loading && <p role="status">Loading fields from Notion…</p>}
           {options && !options.enabled && (
             <p className="notice">
