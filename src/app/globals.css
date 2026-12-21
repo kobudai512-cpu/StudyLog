@@ -2970,3 +2970,39 @@ button.heatmap-cell:hover {
 .heatmap-legend span:last-child {
   margin-left: 3px;
 }
+
+/* Study timer: the button in the header is the whole timer. */
+.timer-button.is-active {
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.timer-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.timer-note span {
+  flex: 1 0 100%;
+}
+.timer-note button {
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 13px;
+}
+@media (max-width: 360px) {
+  .page-actions {
+    flex-wrap: wrap;
+  }
+  .page-actions > .record-shortcut,
+  .page-actions > .record-shortcut:last-of-type {
+    padding-inline: 8px;
+  }
+  .page-actions > .record-shortcut:not(.timer-button) svg {
+    display: none;
+  }
+}
