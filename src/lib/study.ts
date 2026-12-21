@@ -60,14 +60,17 @@ export function subjectColor(subject: string) {
   for (const c of subject) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
   return `hsl(${hash % 360} 55% 74%)`;
 }
+// Building an Intl formatter is far slower than using one, and this runs for
+// every record on every chart, so one instance is shared.
+const TOKYO_DATE = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Tokyo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 export function tokyoDate(value: Date | string = new Date()): string {
   const date = typeof value === "string" ? new Date(value) : value;
-  return new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Tokyo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
+  return TOKYO_DATE.format(date);
 }
 export function validDate(value: string): boolean {
   return (
@@ -153,17 +156,21 @@ export function estimatedInterval(record: StudyRecord) {
     return null;
   return { start, end };
 }
+// Only the Tokyo days the interval touches are visited, not the whole range.
 function recordDays(record: StudyRecord, range: Range) {
   const interval = estimatedInterval(record);
-  if (!interval)
+  if (!interval || record.durationMinutes === 0)
     return record.date >= range.start && record.date <= range.end
-      ? [{ date: record.date, minutes: record.durationMinutes }]
+      ? [{ date: record.date, minutes: interval ? 0 : record.durationMinutes }]
       : [];
-  if (record.durationMinutes === 0)
-    return record.date >= range.start && record.date <= range.end
-      ? [{ date: record.date, minutes: 0 }]
-      : [];
-  return daysInRange(range).flatMap((date) => {
+  const first = tokyoDate(new Date(interval.start));
+  const last = tokyoDate(new Date(interval.end));
+  const days: { date: string; minutes: number }[] = [];
+  for (
+    let date = first < range.start ? range.start : first;
+    date <= last && date <= range.end;
+    date = addDays(date, 1)
+  ) {
     const left = Date.parse(`${date}T00:00:00+09:00`);
     const minutes =
       Math.max(
@@ -171,8 +178,9 @@ function recordDays(record: StudyRecord, range: Range) {
         Math.min(interval.end, left + 86400000) -
           Math.max(interval.start, left),
       ) / 60000;
-    return minutes > 0 ? [{ date, minutes }] : [];
-  });
+    if (minutes > 0) days.push({ date, minutes });
+  }
+  return days;
 }
 export function aggregate(
   records: StudyRecord[],
@@ -180,41 +188,69 @@ export function aggregate(
   subject = "all",
 ) {
   const days = daysInRange(range);
-  const filtered = uniqueRecords(records).filter(
-    (r) =>
-      validDate(r.date) &&
-      Number.isFinite(r.durationMinutes) &&
-      r.durationMinutes >= 0 &&
-      recordDays(r, range).length > 0 &&
-      (subject === "all" || r.subject === subject),
-  );
+  const filtered: StudyRecord[] = [];
+  const portions: { date: string; minutes: number; record: StudyRecord }[] = [];
+  const recordMinutes = new Map<StudyRecord, number>();
+  for (const r of uniqueRecords(records)) {
+    if (
+      !validDate(r.date) ||
+      !Number.isFinite(r.durationMinutes) ||
+      r.durationMinutes < 0 ||
+      (subject !== "all" && r.subject !== subject)
+    )
+      continue;
+    const parts = recordDays(r, range);
+    if (parts.length === 0) continue;
+    filtered.push(r);
+    let sum = 0;
+    for (const d of parts) {
+      portions.push({ ...d, record: r });
+      sum += d.minutes;
+    }
+    recordMinutes.set(r, sum);
+  }
   const subjects = [...new Set(filtered.map((r) => r.subject))].sort();
-  const portions = filtered.flatMap((r) =>
-    recordDays(r, range).map((d) => ({ ...d, record: r })),
-  );
-  const total = portions.reduce((sum, r) => sum + r.minutes, 0);
+  // Sums are kept in portion order so the totals match to the last digit.
+  let total = 0;
+  const byDate = new Map<
+    string,
+    { total: number; count: number; subjects: Map<string, number> }
+  >();
+  const bySubject = new Map<string, number>();
+  for (const p of portions) {
+    total += p.minutes;
+    const day = byDate.get(p.date) ?? {
+      total: 0,
+      count: 0,
+      subjects: new Map<string, number>(),
+    };
+    day.total += p.minutes;
+    day.count++;
+    day.subjects.set(
+      p.record.subject,
+      (day.subjects.get(p.record.subject) ?? 0) + p.minutes,
+    );
+    byDate.set(p.date, day);
+    bySubject.set(
+      p.record.subject,
+      (bySubject.get(p.record.subject) ?? 0) + p.minutes,
+    );
+  }
   const daily = days.map((date) => {
-    const entries = portions.filter((r) => r.date === date);
+    const entry = byDate.get(date);
     return {
       date,
       label: `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`,
-      recorded: entries.length > 0,
-      total: entries.reduce((sum, r) => sum + r.minutes, 0),
+      recorded: Boolean(entry?.count),
+      total: entry?.total ?? 0,
       ...Object.fromEntries(
-        subjects.map((s) => [
-          s,
-          entries
-            .filter((r) => r.record.subject === s)
-            .reduce((sum, r) => sum + r.minutes, 0),
-        ]),
+        subjects.map((s) => [s, entry?.subjects.get(s) ?? 0]),
       ),
     };
   });
   const breakdown = subjects
     .map((name) => {
-      const minutes = portions
-        .filter((r) => r.record.subject === name)
-        .reduce((sum, r) => sum + r.minutes, 0);
+      const minutes = bySubject.get(name) ?? 0;
       return {
         name,
         minutes,
@@ -243,9 +279,7 @@ export function aggregate(
     weekly: [...weekly.values()],
     records: filtered
       .map((r) => {
-        const minutes = portions
-          .filter((p) => p.record.id === r.id)
-          .reduce((sum, p) => sum + p.minutes, 0);
+        const minutes = recordMinutes.get(r) ?? 0;
         return minutes === r.durationMinutes
           ? r
           : {

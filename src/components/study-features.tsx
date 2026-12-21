@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, Target } from "lucide-react";
 import {
   Area,
@@ -147,7 +147,10 @@ export function StudyCalendar({
   today: string;
   onDay: (date: string) => void;
 }) {
-  const cells = monthCalendar(records, month, subject);
+  const cells = useMemo(
+    () => monthCalendar(records, month, subject),
+    [records, month, subject],
+  );
   return (
     <section
       id="calendar"
@@ -233,7 +236,10 @@ export function HourlyChart({
   date: string;
   subject: string;
 }) {
-  const result = hourlyStudy(records, date, subject);
+  const result = useMemo(
+    () => hourlyStudy(records, date, subject),
+    [records, date, subject],
+  );
   return (
     <section className="panel daily-panel" aria-label="Study time by hour">
       <div className="panel-heading">
@@ -371,7 +377,10 @@ export function StudyHeatmap({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
-  const map = yearHeatmap(records, today, subject);
+  const map = useMemo(
+    () => yearHeatmap(records, today, subject),
+    [records, today, subject],
+  );
   const focusDate =
     selectedDate && selectedDate >= map.start && selectedDate <= today
       ? selectedDate

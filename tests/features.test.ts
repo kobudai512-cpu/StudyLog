@@ -302,3 +302,35 @@ describe("yearHeatmap", () => {
     expect(heatmapLevel(60)).toBe(2);
   });
 });
+
+describe("集計の速さ", () => {
+  it("1年分(1日4件)の芝とカレンダーをすぐ出し、日またぎも分ける", () => {
+    const subjects = ["数学", "英語", "古文", "化学"];
+    const records: StudyRecord[] = [];
+    for (let d = 0; d < 365; d++)
+      for (let k = 0; k < 4; k++) {
+        const day = new Date(Date.UTC(2025, 11, 21 + d))
+          .toISOString()
+          .slice(0, 10);
+        records.push({
+          ...timed,
+          id: `${day}-${k}`,
+          date: day,
+          subject: subjects[k],
+          durationMinutes: 60,
+          updatedAt: day,
+          endedAt: `${day}T${String(9 + k * 4).padStart(2, "0")}:30:00+09:00`,
+        });
+      }
+    const started = performance.now();
+    const map = yearHeatmap(records, "2026-12-20");
+    monthCalendar(records, "2026-12");
+    expect(performance.now() - started).toBeLessThan(400);
+    expect(map.recordedDays).toBe(364);
+    const overnight = aggregate(
+      [{ ...timed, date: "2026-10-23", endedAt: "2026-10-23T00:30:00+09:00" }],
+      { start: "2026-10-22", end: "2026-10-23" },
+    );
+    expect(overnight.daily.map((d) => d.total)).toEqual([60, 30]);
+  });
+});

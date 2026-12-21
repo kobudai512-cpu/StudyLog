@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { BookOpen } from "lucide-react";
 import { materialRanking, type MaterialSort } from "@/lib/materials";
 import { minutesLabel, type StudyRecord, type Range } from "@/lib/study";
@@ -15,7 +15,12 @@ export default function MaterialRanking({
   onSelect?: (value: string) => void;
 }) {
   const [sort, setSort] = useState<MaterialSort>("time-desc");
-  const rows = materialRanking(records, range, subject, sort);
+  const rows = useMemo(
+    () => materialRanking(records, range, subject, sort),
+    // range is a fresh object each render; its dates are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [records, range.start, range.end, subject, sort],
+  );
   return (
     <section
       id="materials"
