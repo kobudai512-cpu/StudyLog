@@ -84,7 +84,7 @@ test("閲覧ページはログインなしでグラフを表示し、書き込�
   await expect(
     page.getByRole("button", { name: "Edit goal", exact: true }),
   ).toHaveCount(0);
-  await expect(page.locator(".record-table")).toHaveCount(0);
+  await expect(page.locator(".timeline-day")).toHaveCount(0);
   await page.getByLabel("Subject", { exact: true }).selectOption("数学");
   await expect(page.locator(".shared-total").first()).toHaveText("1h 30m");
   await page.locator(".calendar-day.has-record").first().click();
