@@ -4,6 +4,7 @@ import {
   aggregate,
   monday,
   periodRange,
+  recordsByDay,
   studyDate,
   tokyoDate,
   weekComparison,
@@ -125,4 +126,22 @@ describe("集計", () => {
   });
   it("前週0分の率はnull", () =>
     expect(weekComparison([], "2026-10-22").percent).toBeNull());
+});
+it("記録を日ごとに新しい順でまとめ、時刻のない記録は日の最後に置く", () => {
+  const at = (id: string, date: string, endedAt?: string) => ({
+    ...record(id, date, 30),
+    endedAt,
+  });
+  const days = recordsByDay([
+    at("a", "2026-10-20", "2026-10-20T01:00:00Z"),
+    at("b", "2026-10-21"),
+    at("c", "2026-10-21", "2026-10-21T01:00:00Z"),
+    at("d", "2026-10-21", "2026-10-21T19:00:00+09:00"),
+  ]);
+  expect(
+    days.map((d) => [d.date, d.minutes, d.records.map((r) => r.id)]),
+  ).toEqual([
+    ["2026-10-21", 90, ["d", "c", "b"]],
+    ["2026-10-20", 30, ["a"]],
+  ]);
 });

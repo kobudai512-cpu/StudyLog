@@ -315,3 +315,24 @@ export function weekComparison(
         : ((current.total - prior.total) / prior.total) * 100,
   };
 }
+
+// Newest day first; within a day the latest first, records without a time last.
+export function recordsByDay(records: StudyRecord[]) {
+  const days = new Map<string, StudyRecord[]>();
+  for (const r of records) {
+    const day = days.get(r.date);
+    if (day) day.push(r);
+    else days.set(r.date, [r]);
+  }
+  return [...days]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([date, list]) => ({
+      date,
+      minutes: list.reduce((sum, r) => sum + r.durationMinutes, 0),
+      records: list.sort(
+        (a, b) =>
+          (Date.parse(b.endedAt ?? "") || 0) -
+          (Date.parse(a.endedAt ?? "") || 0),
+      ),
+    }));
+}

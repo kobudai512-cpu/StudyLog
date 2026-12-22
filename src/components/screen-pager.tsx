@@ -1,10 +1,11 @@
 "use client";
 import { useRef, useState, type ReactNode } from "react";
-import { ChartColumn, PencilLine } from "lucide-react";
+import { ChartColumn, List, PencilLine } from "lucide-react";
 
 const SCREENS = [
   { id: "report", label: "Report", Icon: ChartColumn },
   { id: "log", label: "Log", Icon: PencilLine },
+  { id: "timeline", label: "Timeline", Icon: List },
 ] as const;
 type Screen = (typeof SCREENS)[number]["id"];
 
@@ -14,14 +15,16 @@ type Screen = (typeof SCREENS)[number]["id"];
 export default function ScreenPager({
   report,
   log,
+  timeline,
 }: {
   report: ReactNode;
   log: ReactNode;
+  timeline: ReactNode;
 }) {
   const strip = useRef<HTMLDivElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const [current, setCurrent] = useState<Screen>("report");
-  const content = { report, log };
+  const content = { report, log, timeline };
   function show(index: number) {
     strip.current?.scrollTo({ left: index * strip.current.clientWidth });
   }
@@ -67,7 +70,8 @@ export default function ScreenPager({
             onKeyDown={(e) => {
               if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
               e.preventDefault();
-              const next = e.key === "ArrowLeft" ? 0 : SCREENS.length - 1;
+              const next = i + (e.key === "ArrowLeft" ? -1 : 1);
+              if (!SCREENS[next]) return;
               show(next);
               tabs.current[next]?.focus();
             }}
