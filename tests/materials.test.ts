@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { filterMaterial, materialRanking } from "@/lib/materials";
+import {
+  filterMaterial,
+  materialRanking,
+  materialShelf,
+} from "@/lib/materials";
 import { parseRecordInput } from "@/lib/record-input";
 import { toSharedStudy } from "@/lib/shared-study";
 import { normalizePages, type RawPage } from "@/lib/notion-schema";
@@ -125,4 +129,25 @@ it("教材をプロパティIDで読み取り、未選択の記録も取り込�
   expect(normalizePages([p], bindings).records[0].material).toBe("教材");
   p.properties.b.select = null;
   expect(normalizePages([p], bindings).records[0].material).toBe("");
+});
+it("教材を一番多く使った科目に分け、使えない科目と未使用の教材は最後にまとめる", () => {
+  const records = [
+    row("1", "2026-10-20", "A", 10, "英語"),
+    row("2", "2026-10-21", "A", 10, "英語"),
+    row("3", "2026-10-25", "A", 10, "数学"),
+    row("4", "2026-10-22", "B", 10, "英語"),
+    row("5", "2026-10-23", "C", 10, "国語"),
+    row("6", "2026-10-23", "", 10, "数学"),
+    row("7", "2026-10-20", "D", 10, "英語"),
+    row("8", "2026-10-21", "D", 10, "数学"),
+  ];
+  expect(materialShelf(records, ["新品", "A"], ["数学", "英語"])).toEqual([
+    { subject: "数学", materials: ["D"] },
+    { subject: "英語", materials: ["A", "B"] },
+    { subject: "", materials: ["C", "新品"] },
+  ]);
+  // Before the choices load, the records' own subjects are used.
+  expect(
+    materialShelf(records, [], []).find((g) => g.subject === "国語")?.materials,
+  ).toEqual(["C"]);
 });
