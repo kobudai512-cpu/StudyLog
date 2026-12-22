@@ -2558,8 +2558,7 @@ progress::-moz-progress-bar {
   text-align: right;
 }
 .log-rows ::-webkit-datetime-edit {
-  flex: none;
-  margin-left: auto;
+  justify-content: flex-end;
 }
 .log-dialog .duration-inputs {
   gap: 8px;
