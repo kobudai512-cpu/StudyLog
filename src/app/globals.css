@@ -1246,8 +1246,7 @@ footer > span:first-child {
   padding: 0;
   border: 0;
 }
-.record-dialog label,
-.record-dialog .material-field {
+.record-dialog label {
   display: grid;
   gap: 8px;
   font-size: 13px;
@@ -1266,68 +1265,6 @@ footer > span:first-child {
   background: var(--surface);
   color: var(--ink);
   font-size: 16px;
-}
-.material-label-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-.record-dialog .material-switch {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font-size: 12px;
-  cursor: pointer;
-}
-.record-dialog .material-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-size: 16px;
-  text-align: left;
-  cursor: pointer;
-}
-.record-dialog .material-trigger .placeholder {
-  color: var(--muted);
-}
-.record-dialog .material-list {
-  display: grid;
-  max-height: 240px;
-  overflow-y: auto;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--subtle);
-}
-.record-dialog .material-list button {
-  padding: 12px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 15px;
-  text-align: left;
-  cursor: pointer;
-}
-.record-dialog .material-list button:last-child {
-  border-bottom: 0;
-}
-.record-dialog .material-list button[aria-selected="true"] {
-  background: var(--subtle);
-  color: var(--accent);
-}
-.record-dialog .material-list .material-new {
-  color: var(--accent);
 }
 .record-preview {
   background: var(--subtle);
@@ -2659,12 +2596,204 @@ progress::-moz-progress-bar {
 }
 .record-dialog input,
 .record-dialog select,
-.record-dialog textarea,
-.record-dialog .material-trigger {
+.record-dialog textarea {
   border-radius: 12px;
   background: var(--subtle);
   border-color: transparent;
   color: var(--ink);
+}
+/* The study form: a title, then one compact row per field. */
+.log-dialog {
+  width: min(480px, calc(100vw - 32px));
+  padding: 16px;
+}
+.log-dialog .record-dialog-heading {
+  align-items: center;
+  margin-bottom: 8px;
+  padding-left: 8px;
+}
+.log-dialog h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.log-dialog .dialog-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: none;
+}
+.log-dialog fieldset {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.log-dialog .log-title {
+  height: 56px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  font-size: 17px;
+}
+.log-dialog ::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.log-rows {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--subtle);
+}
+.log-dialog .log-row,
+.log-dialog .duration-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  color: var(--ink);
+  background: none;
+  font-size: 15px;
+  text-align: left;
+}
+.log-rows > * + * {
+  border-top: 1px solid var(--border);
+}
+.log-row > span:first-child,
+.log-dialog .duration-field > span {
+  flex: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+.log-row > svg,
+.log-dialog .material-switch {
+  color: var(--muted);
+}
+.log-row > svg {
+  pointer-events: none;
+}
+.log-rows input,
+.log-rows select {
+  flex: 1;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: right;
+}
+.log-rows select {
+  appearance: none;
+  text-align-last: right;
+}
+.log-rows option {
+  background: var(--subtle);
+}
+.log-rows select:has(option[value=""]:checked) {
+  color: var(--muted);
+}
+.log-rows input[type="datetime-local"] {
+  flex: 0 1 auto;
+  width: auto;
+  margin-left: auto;
+}
+.log-rows ::-webkit-date-and-time-value {
+  text-align: right;
+}
+.log-rows ::-webkit-datetime-edit {
+  flex: none;
+  margin-left: auto;
+}
+.log-dialog .duration-inputs {
+  gap: 8px;
+  margin-left: auto;
+}
+.log-dialog .duration-inputs label {
+  flex: none;
+}
+.log-dialog .duration-inputs input {
+  flex: none;
+  width: 40px;
+  appearance: textfield;
+}
+.log-dialog .duration-inputs input::-webkit-inner-spin-button {
+  display: none;
+}
+/* The field in use is marked inside its own shape, not by a ring around it. */
+.log-dialog .log-title:focus-visible {
+  outline-width: 1px;
+  outline-offset: -1px;
+}
+.log-rows :is(input, select, .material-trigger):focus-visible {
+  outline: none;
+}
+.log-row:focus-visible,
+.log-row:has(:focus-visible),
+.log-dialog .duration-inputs label:has(:focus-visible) {
+  box-shadow: inset 0 -2px var(--accent);
+}
+.material-value {
+  flex: 1;
+  overflow: hidden;
+  font-size: 16px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.material-value.empty {
+  color: var(--muted);
+}
+.log-dialog .material-switch {
+  display: grid;
+  place-items: center end;
+  width: 44px;
+  height: 44px;
+  margin-left: -16px;
+  background: none;
+}
+.material-list {
+  display: grid;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.material-list button {
+  min-height: 48px;
+  padding: 8px 16px;
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+  text-align: left;
+}
+.material-list button:focus-visible {
+  outline-offset: -2px;
+}
+.material-list button[aria-selected="true"],
+.material-list .material-new {
+  color: var(--accent);
+}
+.log-dialog .record-dialog-actions {
+  flex-wrap: nowrap;
+  margin-top: 16px;
+  padding-left: 8px;
+}
+.log-dialog .primary {
+  min-height: 48px;
+  padding: 0 32px;
+  border-radius: 24px;
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .log-dialog .primary {
+    padding: 0 16px;
+  }
+  .log-rows input[type="datetime-local"] {
+    font-size: 14px;
+  }
+}
+@media (pointer: coarse) {
+  /* Tapping the date opens the picker, so its icon is only clutter. */
+  .log-rows ::-webkit-calendar-picker-indicator {
+    display: none;
+  }
 }
 .login-card,
 .empty-state {
