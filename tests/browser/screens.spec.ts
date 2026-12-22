@@ -107,3 +107,29 @@ test("320px 幅でも Log 画面が横にはみ出さない", async ({ page }) =
     true,
   );
 });
+
+test("Timeline に全部の記録が日ごとに並び、続きも表示できる", async ({
+  page,
+}, info) => {
+  await page.goto("/demo");
+  await expect(page.locator(".record-table tbody tr").first()).toBeVisible();
+  const tab = page.getByRole("tab", { name: "Timeline", exact: true });
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  const days = page.locator(".timeline-day");
+  await expect(days).toHaveCount(14);
+  await expect(days.first()).toBeInViewport();
+  await page.waitForTimeout(500);
+  await page.screenshot({
+    path: `test-results/${info.project.name}-timeline.png`,
+  });
+  await page.getByRole("button", { name: "Show more", exact: true }).click();
+  await expect(days).toHaveCount(28);
+  const screen = page.locator("#screen-timeline");
+  expect(await screen.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  // The arrow keys stop at each screen in turn.
+  await tab.press("ArrowLeft");
+  await expect(page.getByRole("tab", { name: "Log" })).toBeFocused();
+});

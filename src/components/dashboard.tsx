@@ -42,6 +42,7 @@ import RecordDialog, {
   type RecordDialogHandle,
 } from "./record-dialog";
 import ScreenPager from "./screen-pager";
+import TimelineScreen from "./timeline-screen";
 import RecordOutbox from "./record-outbox";
 import {
   onRecordSaved,
@@ -1180,6 +1181,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                 onLog={(preset) => recordDialog.current?.open(preset)}
               />
             }
+            timeline={<TimelineScreen records={allRecords} />}
           />
           <RecordDialog
             ref={recordDialog}

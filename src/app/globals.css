@@ -3152,3 +3152,50 @@ button.heatmap-cell:hover {
     grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   }
 }
+
+/* Timeline screen: every record under its day. */
+.timeline-day {
+  border-top: 1px solid var(--border);
+  padding: 16px 0;
+}
+.timeline-day h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.timeline-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.timeline-day li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+}
+.timeline-day li > div:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.timeline-day strong {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.timeline-day small {
+  display: block;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.timeline-time {
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.timeline-more {
+  display: flex;
+  margin: 16px auto 0;
+}
