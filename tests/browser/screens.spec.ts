@@ -22,7 +22,7 @@ test("下のタブで Log に切り替え、教材をタップして記録でき
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/demo");
-  await expect(page.locator(".record-table tbody tr").first()).toBeVisible();
+  await expect(page.locator(".material-table tbody tr").first()).toBeVisible();
   const reportTab = page.getByRole("tab", { name: "Report", exact: true });
   const logTab = page.getByRole("tab", { name: "Log", exact: true });
   await expect(reportTab).toHaveAttribute("aria-selected", "true");
@@ -65,7 +65,7 @@ test("下のタブで Log に切り替え、教材をタップして記録でき
   await expect(reportTab).toBeFocused();
   await expect(reportTab).toHaveAttribute("aria-selected", "true");
   await expect(
-    page.locator(".record-table tbody tr", { hasText: "棚からの記録" }),
+    page.locator(".timeline-day li", { hasText: "棚からの記録" }),
   ).toContainText("25m");
   expect(errors).toEqual([]);
 });
@@ -73,7 +73,7 @@ test("下のタブで Log に切り替え、教材をタップして記録でき
 test("左右スワイプで画面を切り替え、縦の位置は残る", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "タッチ操作のみ");
   await page.goto("/demo");
-  await expect(page.locator(".record-table tbody tr").first()).toBeVisible();
+  await expect(page.locator(".material-table tbody tr").first()).toBeVisible();
   const report = page.locator("#screen-report");
   await report.evaluate((el) => el.scrollTo({ top: 300, behavior: "instant" }));
   await swipe(page, 340, 60, 500);
@@ -112,7 +112,7 @@ test("Timeline に全部の記録が日ごとに並び、続きも表示でき�
   page,
 }, info) => {
   await page.goto("/demo");
-  await expect(page.locator(".record-table tbody tr").first()).toBeVisible();
+  await expect(page.locator(".material-table tbody tr").first()).toBeVisible();
   const tab = page.getByRole("tab", { name: "Timeline", exact: true });
   await tab.click();
   await expect(tab).toHaveAttribute("aria-selected", "true");

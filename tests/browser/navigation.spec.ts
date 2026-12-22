@@ -1,18 +1,20 @@
 import { test, expect } from "@playwright/test";
 
-test("ジャンプナビを省き、学習記録を一覧表示する", async ({ page }) => {
+test("ジャンプナビと記録一覧を省き、レポートを表示する", async ({ page }) => {
   await page.goto("/demo");
   await expect(page.getByRole("heading", { name: "Study Log" })).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "メインナビゲーション" }),
   ).toHaveCount(0);
-  await expect(page.locator(".record-table tbody tr").first()).toBeVisible();
+  await expect(page.locator(".material-table tbody tr").first()).toBeVisible();
+  // The Timeline screen is the only list of records.
+  await expect(page.getByRole("heading", { name: "Records" })).toHaveCount(0);
 });
 
 test("狭い画面でも主要な操作が画面内に収まる", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/demo");
-  await expect(page.locator(".record-table tbody tr").first()).toBeVisible();
+  await expect(page.locator(".material-table tbody tr").first()).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

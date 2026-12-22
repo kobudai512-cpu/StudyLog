@@ -23,7 +23,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
-  ExternalLink,
   LogOut,
   RefreshCw,
   ShieldCheck,
@@ -60,7 +59,6 @@ import {
   aggregate,
   minutesLabel,
   periodRange,
-  subjectColor,
   tokyoDate,
   type Period,
   type StudyResponse,
@@ -104,12 +102,10 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
   const [error, setError] = useState("");
   const [period, setPeriod] = useState<Period>("week");
   const [material, setMaterial] = useState("all");
-  const [recordSort, setRecordSort] = useState("date-desc");
   const [subject, setSubject] = useState("all");
   const [today, setToday] = useState("");
   const [custom, setCustom] = useState({ start: "", end: "" });
   const [scenario, setScenario] = useState("normal");
-  const [page, setPage] = useState(1);
   const [weekOffset, setWeekOffset] = useState(0);
   const [calendarMonth, setCalendarMonth] = useState("");
   const canRead = mode === "demo" || authenticated;
@@ -229,17 +225,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
         : null,
     [records, range.start, range.end, subject, today, rangeError],
   );
-  const orderedRecords = [...(summary?.records ?? [])].sort((a, b) =>
-    recordSort === "time-desc"
-      ? b.durationMinutes - a.durationMinutes || b.date.localeCompare(a.date)
-      : recordSort === "time-asc"
-        ? a.durationMinutes - b.durationMinutes || b.date.localeCompare(a.date)
-        : recordSort === "date-asc"
-          ? a.date.localeCompare(b.date) ||
-            a.updatedAt.localeCompare(b.updatedAt)
-          : b.date.localeCompare(a.date) ||
-            b.updatedAt.localeCompare(a.updatedAt),
-  );
   const goalWeekStart = today
     ? period === "week"
       ? shiftedWeek(today, weekOffset).start
@@ -350,7 +335,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
   const selectPeriod = (value: Period) => {
     setPeriod(value);
     if (value === "week") setWeekOffset(0);
-    setPage(1);
     if (value === "custom" && !custom.start)
       setCustom({ start: addDays(today, -13), end: today });
   };
@@ -453,7 +437,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     value={material}
                     onChange={(e) => {
                       setMaterial(e.target.value);
-                      setPage(1);
                     }}
                   >
                     <option value="all">All materials</option>
@@ -472,7 +455,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     value={subject}
                     onChange={(e) => {
                       setSubject(e.target.value);
-                      setPage(1);
                     }}
                   >
                     <option value="all">All subjects</option>
@@ -500,7 +482,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     disabled={!today}
                     onClick={() => {
                       setWeekOffset(weekOffset - 1);
-                      setPage(1);
                     }}
                   >
                     <ChevronLeft size={16} /> Prev
@@ -514,7 +495,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     disabled={weekOffset >= 0}
                     onClick={() => {
                       setWeekOffset(weekOffset + 1);
-                      setPage(1);
                     }}
                   >
                     Next <ChevronRight size={16} />
@@ -524,7 +504,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                       className="refresh-button"
                       onClick={() => {
                         setWeekOffset(0);
-                        setPage(1);
                       }}
                     >
                       Back to this week
@@ -543,7 +522,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     value={custom.start}
                     onChange={(e) => {
                       setCustom({ ...custom, start: e.target.value });
-                      setPage(1);
                     }}
                   />
                 </label>
@@ -556,7 +534,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     value={custom.end}
                     onChange={(e) => {
                       setCustom({ ...custom, end: e.target.value });
-                      setPage(1);
                     }}
                   />
                 </label>
@@ -574,7 +551,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                   className="refresh-button"
                   onClick={() => {
                     setMaterial("all");
-                    setPage(1);
                   }}
                 >
                   Clear material filter
@@ -941,150 +917,12 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     </span>
                   </div>
                 </div>
-                <section
-                  className="panel records-panel"
-                  id="records"
-                  tabIndex={-1}
-                >
-                  <div className="panel-heading">
-                    <div>
-                      <h3>
-                        Records{" "}
-                        <span className="count-badge">
-                          {summary.records.length}
-                        </span>
-                      </h3>
-                    </div>
-                    <label className="record-sort">
-                      Sort
-                      <select
-                        aria-label="Record order"
-                        value={recordSort}
-                        onChange={(e) => {
-                          setRecordSort(e.target.value);
-                          setPage(1);
-                        }}
-                      >
-                        <option value="date-desc">Newest first</option>
-                        <option value="date-asc">Oldest first</option>
-                        <option value="time-desc">Longest first</option>
-                        <option value="time-asc">Shortest first</option>
-                      </select>
-                    </label>
-                  </div>
-                  <div className="record-table-wrap">
-                    <table className="record-table" role="table">
-                      <caption className="sr-only">Study records</caption>
-                      <thead role="rowgroup">
-                        <tr role="row">
-                          <th role="columnheader">Date</th>
-                          <th role="columnheader">Subject</th>
-                          <th role="columnheader">What you studied</th>
-                          <th role="columnheader">Time</th>
-                          <th role="columnheader">
-                            <span className="sr-only">Source page</span>
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody role="rowgroup">
-                        {orderedRecords
-                          .slice((page - 1) * 15, page * 15)
-                          .map((r) => (
-                            <tr key={r.id} role="row">
-                              <td
-                                role="cell"
-                                className="record-date"
-                                data-label="Date"
-                              >
-                                {r.date.slice(5).replace("-", "/")}
-                              </td>
-                              <td role="cell">
-                                <span
-                                  className="subject-badge"
-                                  style={{
-                                    color: subjectColor(r.subject),
-                                  }}
-                                >
-                                  {r.subject}
-                                </span>
-                              </td>
-                              <td role="cell" className="record-title">
-                                <strong>{r.title}</strong>
-                                <span className="record-material">
-                                  {r.material || "No material"}
-                                </span>
-                                {r.unit && <small>{r.unit}</small>}
-                              </td>
-                              <td role="cell" className="record-time">
-                                {minutesLabel(r.durationMinutes)}
-                                {r.recordedDurationMinutes !== undefined && (
-                                  <small className="range-time">
-                                    in this period (full record:
-                                    {minutesLabel(r.recordedDurationMinutes)}）
-                                  </small>
-                                )}
-                              </td>
-                              <td role="cell">
-                                {r.notionUrl ? (
-                                  <a
-                                    className="notion-link"
-                                    href={r.notionUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    aria-label={`Open ${r.title} in Notion`}
-                                  >
-                                    <ExternalLink size={15} />
-                                  </a>
-                                ) : (
-                                  <span className="sample-label">Sample</span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {summary.records.length === 0 && (
-                    <p className="empty-records">
-                      No records match these filters.
-                    </p>
-                  )}
-                  <div className="pagination">
-                    <span>
-                      {summary.records.length} records ·{" "}
-                      {summary.records.length
-                        ? `${(page - 1) * 15 + 1}–${Math.min(page * 15, summary.records.length)}`
-                        : "0"}
-                    </span>
-                    <div>
-                      <button
-                        aria-label="Previous page"
-                        disabled={page <= 1}
-                        onClick={() => setPage(page - 1)}
-                      >
-                        <ChevronLeft size={16} />
-                      </button>
-                      <span>
-                        {page} /{" "}
-                        {Math.max(1, Math.ceil(summary.records.length / 15))}
-                      </span>
-                      <button
-                        aria-label="Next page"
-                        disabled={page * 15 >= summary.records.length}
-                        onClick={() => setPage(page + 1)}
-                      >
-                        <ChevronRight size={16} />
-                      </button>
-                    </div>
-                  </div>
-                </section>
                 <MaterialRanking
                   records={baseRecords}
                   range={range}
                   subject={subject}
                   onSelect={(value) => {
                     setMaterial(value);
-                    setPage(1);
                     document.getElementById("overview")?.focus();
                   }}
                 />
@@ -1098,7 +936,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                   onDay={(date) => {
                     setCustom({ start: date, end: date });
                     setPeriod("custom");
-                    setPage(1);
                     requestAnimationFrame(() =>
                       document.getElementById("study-report")?.focus(),
                     );
@@ -1116,7 +953,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                   onDay={(date) => {
                     setCustom({ start: date, end: date });
                     setPeriod("custom");
-                    setPage(1);
                     requestAnimationFrame(() =>
                       document.getElementById("study-report")?.focus(),
                     );
@@ -1142,7 +978,6 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     value={scenario}
                     onChange={(e) => {
                       setScenario(e.target.value);
-                      setPage(1);
                     }}
                   >
                     <option value="normal">Normal</option>
