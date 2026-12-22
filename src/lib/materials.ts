@@ -48,53 +48,46 @@ export function materialRanking(
   );
 }
 
-// Notion keeps no subject on a material, so each one goes under the subject it
-// was logged with most often (the later one on a tie). Materials without a
-// usable subject share the "" group at the end.
+// Notion keeps no subject on a material, so each one goes under every subject
+// it was logged with: general ones like test prep belong to several. Materials
+// without a usable subject share the "" group at the end.
 export function materialShelf(
   records: StudyRecord[],
   materials: string[],
   subjects: string[],
 ) {
-  const uses = new Map<string, Map<string, { count: number; last: string }>>();
-  const lastUsed = new Map<string, string>();
-  for (const name of materials) uses.set(name, new Map());
+  // subject -> material -> when it was last logged with that subject
+  const groups = new Map<string, Map<string, string>>();
+  const placed = new Set<string>();
+  const put = (subject: string, name: string, when: string) => {
+    const group = groups.get(subject) ?? new Map<string, string>();
+    groups.set(subject, group);
+    if (when >= (group.get(name) ?? "")) group.set(name, when);
+  };
   for (const r of records) {
-    if (!r.material) continue;
-    const when = r.endedAt || r.date;
-    const bySubject = uses.get(r.material) ?? new Map();
-    uses.set(r.material, bySubject);
-    if (when > (lastUsed.get(r.material) ?? "")) lastUsed.set(r.material, when);
+    if (!r.material || r.subject === "未分類") continue;
     // Until the choices arrive every subject counts; after that only those
     // the form can still save.
-    if (r.subject === "未分類") continue;
     if (subjects.length && !subjects.includes(r.subject)) continue;
-    const use = bySubject.get(r.subject) ?? { count: 0, last: "" };
-    bySubject.set(r.subject, {
-      count: use.count + 1,
-      last: when > use.last ? when : use.last,
-    });
+    placed.add(r.material);
+    put(r.subject, r.material, r.endedAt || r.date);
   }
-  const groups = new Map<string, string[]>();
-  for (const [name, bySubject] of uses) {
-    const [top] = [...bySubject].sort(
-      ([, a], [, b]) => b.count - a.count || b.last.localeCompare(a.last),
-    );
-    const subject = top?.[0] ?? "";
-    groups.set(subject, [...(groups.get(subject) ?? []), name]);
-  }
+  for (const r of records)
+    if (r.material && !placed.has(r.material))
+      put("", r.material, r.endedAt || r.date);
+  for (const name of materials) if (!placed.has(name)) put("", name, "");
   const rank = (subject: string) => {
     const i = subjects.indexOf(subject);
     return subject === "" ? Infinity : i < 0 ? subjects.length : i;
   };
   return [...groups]
-    .map(([subject, names]) => ({
+    .map(([subject, group]) => ({
       subject,
-      materials: names.sort(
-        (a, b) =>
-          (lastUsed.get(b) ?? "").localeCompare(lastUsed.get(a) ?? "") ||
-          a.localeCompare(b, "ja"),
-      ),
+      materials: [...group]
+        .sort(
+          ([a, x], [b, y]) => y.localeCompare(x) || a.localeCompare(b, "ja"),
+        )
+        .map(([name]) => name),
     }))
     .sort((a, b) =>
       rank(a.subject) === rank(b.subject)
