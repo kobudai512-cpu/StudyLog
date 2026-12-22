@@ -130,7 +130,7 @@ it("教材をプロパティIDで読み取り、未選択の記録も取り込�
   p.properties.b.select = null;
   expect(normalizePages([p], bindings).records[0].material).toBe("");
 });
-it("教材を一番多く使った科目に分け、使えない科目と未使用の教材は最後にまとめる", () => {
+it("教材を使ったことのある科目すべてに並べ、使えない科目と未使用の教材は最後にまとめる", () => {
   const records = [
     row("1", "2026-10-20", "A", 10, "英語"),
     row("2", "2026-10-21", "A", 10, "英語"),
@@ -142,8 +142,8 @@ it("教材を一番多く使った科目に分け、使えない科目と未使�
     row("8", "2026-10-21", "D", 10, "数学"),
   ];
   expect(materialShelf(records, ["新品", "A"], ["数学", "英語"])).toEqual([
-    { subject: "数学", materials: ["D"] },
-    { subject: "英語", materials: ["A", "B"] },
+    { subject: "数学", materials: ["A", "D"] },
+    { subject: "英語", materials: ["B", "A", "D"] },
     { subject: "", materials: ["C", "新品"] },
   ]);
   // Before the choices load, the records' own subjects are used.
