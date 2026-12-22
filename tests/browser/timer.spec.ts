@@ -56,7 +56,7 @@ test("タイマーは再読み込み後も続き、止めると時間と終了�
   await expect(dialog).not.toBeVisible();
   await expect(page.getByRole("button", { name: "Start timer" })).toBeVisible();
   await expect(
-    page.locator(".record-table tbody tr", { hasText: "タイマーで記録" }),
+    page.locator(".timeline-day li", { hasText: "タイマーで記録" }),
   ).toContainText("1h 15m");
   expect(errors).toEqual([]);
 });

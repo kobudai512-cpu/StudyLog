@@ -739,7 +739,6 @@ progress::-moz-progress-bar {
   margin-top: 8px;
   max-width: 68ch;
 }
-.records-panel,
 .material-panel,
 .calendar-panel,
 .weekly-panel {
@@ -748,18 +747,6 @@ progress::-moz-progress-bar {
   margin-top: 36px;
   scroll-margin-top: 0;
 }
-.count-badge {
-  display: inline-block;
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: var(--subtle);
-  color: var(--muted);
-  font-size: 12px;
-  vertical-align: middle;
-  margin-left: 8px;
-  font-weight: 500;
-}
-.record-sort,
 .material-panel label {
   display: flex;
   align-items: center;
@@ -767,22 +754,16 @@ progress::-moz-progress-bar {
   font-size: 12px;
   color: var(--muted);
 }
-.record-sort select,
 .material-panel select {
   max-width: 210px;
   font-size: 12px;
 }
-.record-table-wrap {
-  overflow-x: auto;
-}
-.record-table,
 .material-table {
   width: 100%;
   text-align: left;
   border-collapse: collapse;
   font-size: 13px;
 }
-.record-table th,
 .material-table th {
   padding: 10px 12px;
   border-bottom: 1px solid var(--line);
@@ -791,23 +772,12 @@ progress::-moz-progress-bar {
   font-size: 12px;
   white-space: nowrap;
 }
-.record-table td,
 .material-table td {
   padding: 14px 12px;
   border-bottom: 1px solid var(--border);
 }
-.record-table th:first-child,
-.record-table td:first-child {
-  padding-left: 0;
-}
-.record-table tbody tr:hover,
 .material-table tbody tr:hover {
   background: var(--subtle);
-}
-.record-date {
-  width: 80px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 .subject-badge {
   display: inline-block;
@@ -815,28 +785,6 @@ progress::-moz-progress-bar {
   border-radius: 3px;
   padding: 2px 7px;
   white-space: nowrap;
-}
-.record-title strong {
-  font-weight: 550;
-  overflow-wrap: anywhere;
-}
-.record-title small,
-.record-material {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 3px;
-}
-.record-time {
-  white-space: nowrap;
-  width: 140px;
-  font-variant-numeric: tabular-nums;
-}
-.range-time {
-  display: block;
-  font-size: 11px;
-  color: var(--muted);
-  white-space: normal;
 }
 .notion-link {
   display: grid;
@@ -850,24 +798,6 @@ progress::-moz-progress-bar {
   color: var(--accent);
   background: var(--selected);
 }
-.sample-label {
-  font-size: 11px;
-  color: var(--muted);
-}
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-.pagination > div {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.pagination button,
 .calendar-navigation button {
   display: inline-flex;
   align-items: center;
@@ -1651,7 +1581,6 @@ footer > span:first-child {
   .goal-panel .panel-heading {
     display: flex;
   }
-  .records-panel,
   .material-panel,
   .calendar-panel,
   .weekly-panel {
@@ -1855,66 +1784,6 @@ footer > span:first-child {
     width: 100%;
     margin: 0;
   }
-  .record-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-  }
-  .record-table,
-  .record-table tbody {
-    display: block;
-  }
-  .record-table tr {
-    display: grid;
-    grid-template-columns: 54px minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 8px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .record-table td {
-    border: 0;
-    padding: 0;
-    width: auto;
-  }
-  .record-table .record-date {
-    grid-row: 1;
-    grid-column: 1;
-    font-size: 12px;
-  }
-  .record-table td:nth-child(2) {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .record-table .record-time {
-    grid-column: 3;
-    grid-row: 1;
-    font-size: 12px;
-    text-align: right;
-  }
-  .record-table .record-title {
-    grid-column: 1/3;
-    grid-row: 2;
-    margin-top: 8px;
-  }
-  .record-table td:last-child {
-    grid-column: 3;
-    grid-row: 2;
-    justify-self: end;
-  }
-  .record-title strong {
-    font-size: 14px;
-  }
-  .record-title small,
-  .record-material {
-    font-size: 12px;
-  }
-  .record-table .range-time {
-    max-width: 130px;
-  }
-  .pagination button,
   .calendar-navigation button {
     min-width: 44px;
     min-height: 44px;
@@ -2300,8 +2169,7 @@ body {
 .record-shortcut,
 .goal-edit,
 .calendar-current,
-.calendar-navigation button,
-.pagination button {
+.calendar-navigation button {
   border: 0;
   border-radius: 999px;
   background: var(--subtle);
@@ -2313,8 +2181,7 @@ body {
 .record-shortcut:hover,
 .goal-edit:hover:not(:disabled),
 .calendar-current:hover,
-.calendar-navigation button:hover,
-.pagination button:hover:not(:disabled) {
+.calendar-navigation button:hover {
   background: var(--selected);
 }
 .week-navigation .refresh-button {
@@ -2494,28 +2361,19 @@ progress::-moz-progress-bar {
 }
 
 /* Records. */
-.records-panel,
 .material-panel,
 .calendar-panel,
 .weekly-panel {
   margin-top: 12px;
 }
-.count-badge {
-  background: var(--subtle);
-  color: var(--muted);
-  border-radius: 999px;
-}
-.record-table th,
 .material-table th {
   color: var(--faint);
   font-weight: 500;
   border-bottom-color: var(--border) !important;
 }
-.record-table td,
 .material-table td {
   border-bottom-color: var(--border);
 }
-.record-table tbody tr:hover,
 .material-table tbody tr:hover {
   background: var(--subtle);
 }

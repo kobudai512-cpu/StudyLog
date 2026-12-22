@@ -108,7 +108,7 @@ export default function MaterialRanking({
       )}
       <p className="material-note">
         {onSelect
-          ? "Tap a material to filter the charts, calendar and records by it. "
+          ? "Tap a material to filter the charts and calendar by it. "
           : ""}
         Ranks follow the selected period and subject.
       </p>

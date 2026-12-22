@@ -5,7 +5,7 @@ test("Notion目標の表示・週移動・カレンダーから1日と時間帯�
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/demo");
-  await expect(page.locator(".record-table tbody tr").first()).toBeVisible();
+  await expect(page.locator(".material-table tbody tr").first()).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Log study", exact: true }),
   ).toBeVisible();
@@ -68,18 +68,14 @@ test("デモ・フィルター・状態・更新とレスポンシブ表示", as
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/demo");
   await expect(page.getByText("Sample study log")).toBeVisible();
-  await expect(page.locator(".record-table tbody tr").first()).toBeVisible();
+  await expect(page.locator(".material-table tbody tr").first()).toBeVisible();
   await page.getByRole("button", { name: "This month", exact: true }).click();
   await page
     .getByRole("region", { name: "Filters" })
     .getByLabel("Subject", { exact: true })
     .selectOption("数学");
-  await expect(page.locator(".record-table .subject-badge").first()).toHaveText(
-    "数学",
-  );
-  await expect(
-    page.locator(".record-table .subject-badge").filter({ hasNotText: "数学" }),
-  ).toHaveCount(0);
+  await expect(page.locator(".subject-list li")).toHaveCount(1);
+  await expect(page.locator(".subject-list li")).toContainText("数学");
   await page.getByRole("button", { name: "Custom", exact: true }).click();
   await page.getByLabel("From", { exact: true }).fill("2026-10-22");
   await page.getByLabel("To", { exact: true }).fill("2026-10-21");
@@ -110,7 +106,7 @@ test("デモ・フィルター・状態・更新とレスポンシブ表示", as
     }),
   ).toBeVisible();
   await page.getByLabel("Demo state").selectOption("normal");
-  await expect(page.locator(".record-table tbody tr").first()).toBeVisible();
+  await expect(page.locator(".material-table tbody tr").first()).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -140,7 +136,7 @@ test("未認証アクセスは実データを返さない", async ({ request, pa
   await expect(
     page.getByRole("link", { name: "Try the demo", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".record-table")).toHaveCount(0);
+  await expect(page.locator(".timeline-day")).toHaveCount(0);
 });
 
 test("記録ポップアップ・デモ保存・閉じる操作", async ({ page }, testInfo) => {
@@ -184,9 +180,7 @@ test("記録ポップアップ・デモ保存・閉じる操作", async ({ page 
     .getByRole("button", { name: "Add to demo", exact: true })
     .click();
   await expect(dialog).not.toBeVisible();
-  await expect(page.locator(".record-table")).toContainText(
-    "GUIからの架空の記録",
-  );
+  await expect(page.locator(".subject-list")).toContainText("1h 31m");
   expect(errors).toEqual([]);
 });
 
