@@ -3065,106 +3065,74 @@ button.heatmap-cell:hover {
   outline-offset: -8px;
 }
 
-/* Log screen: materials on a shelf per subject. */
+/* Log and Timeline screens: the same rounded cards as the report. */
 .log-screen {
   max-width: 1256px;
   margin: auto;
   padding: 16px 40px 32px;
+}
+.timeline-screen {
+  max-width: 800px;
 }
 .log-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  min-height: 48px;
   margin-bottom: 16px;
 }
 .log-heading h2 {
   font-size: 28px;
   font-weight: 600;
 }
-.shelf {
-  border-top: 1px solid var(--border);
-  padding-bottom: 16px;
-}
-.shelf summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  font-size: 16px;
-  font-weight: 650;
-  list-style: none;
-  cursor: pointer;
-}
-.shelf summary::-webkit-details-marker {
-  display: none;
-}
-.shelf summary svg {
-  margin-left: auto;
-  color: var(--muted);
-}
-.shelf[open] summary svg {
-  transform: rotate(180deg);
-}
-.shelf-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-  gap: 24px 8px;
-}
-.shelf-grid button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 8px 0;
-  border-radius: 16px;
-  background: none;
-  color: var(--ink);
-}
-.shelf-grid button:active {
+.screen-card {
+  padding: 16px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
-.book {
-  width: 56px;
-  height: 72px;
-  border-radius: 8px;
-  /* The spine. */
-  box-shadow: inset 8px 0 0 #1d223266;
+.screen-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.book-name {
-  display: -webkit-box;
+.shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+.material-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.material-chips button {
+  min-height: 48px;
   max-width: 100%;
-  overflow: hidden;
-  font-size: 12px;
-  line-height: 16px;
+  padding: 8px 16px;
+  border-radius: 24px;
+  background: var(--subtle);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
   overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
 }
-@media (max-width: 600px) {
-  .log-screen {
-    padding-inline: 16px;
-  }
+.material-chips button:hover,
+.material-chips button:active {
+  background: var(--selected);
 }
-@media (min-width: 801px) {
-  .shelf-grid {
-    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  }
-}
-
-/* Timeline screen: every record under its day. */
-.timeline-day {
-  border-top: 1px solid var(--border);
-  padding: 16px 0;
+.timeline-day + .timeline-day {
+  margin-top: 16px;
 }
 .timeline-day h3 {
-  display: flex;
   justify-content: space-between;
-  gap: 16px;
-  color: var(--muted);
-  font-size: 13px;
+  margin-bottom: 8px;
   font-variant-numeric: tabular-nums;
+}
+.timeline-day h3 span:last-child {
+  color: var(--accent);
 }
 .timeline-day ul {
   margin: 0;
@@ -3177,7 +3145,7 @@ button.heatmap-cell:hover {
   gap: 16px;
   padding: 8px 0;
 }
-.timeline-day li > div:first-of-type {
+.timeline-day li > div:first-child {
   flex: 1;
   min-width: 0;
 }
@@ -3190,6 +3158,10 @@ button.heatmap-cell:hover {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+.timeline-day .subject-badge {
+  margin-right: 8px;
+  padding: 0 8px;
+}
 .timeline-time {
   flex-shrink: 0;
   text-align: right;
@@ -3198,4 +3170,9 @@ button.heatmap-cell:hover {
 .timeline-more {
   display: flex;
   margin: 16px auto 0;
+}
+@media (max-width: 600px) {
+  .log-screen {
+    padding-inline: 16px;
+  }
 }
