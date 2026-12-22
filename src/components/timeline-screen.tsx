@@ -31,13 +31,13 @@ export default memo(function TimelineScreen({
   const [shown, setShown] = useState(DAYS_PER_STEP);
   const days = useMemo(() => recordsByDay(records), [records]);
   return (
-    <section className="log-screen" aria-label="Timeline">
+    <section className="log-screen timeline-screen" aria-label="Timeline">
       <div className="log-heading">
         <h2>Timeline</h2>
       </div>
       {days.length === 0 && <p className="empty-records">No records yet.</p>}
       {days.slice(0, shown).map((day) => (
-        <section key={day.date} className="timeline-day">
+        <section key={day.date} className="screen-card timeline-day">
           <h3>
             <span>{dayLabel.format(new Date(`${day.date}T00:00:00Z`))}</span>
             <span>{minutesLabel(day.minutes)}</span>
@@ -45,13 +45,16 @@ export default memo(function TimelineScreen({
           <ul>
             {day.records.map((r) => (
               <li key={r.id}>
-                <i style={{ background: subjectColor(r.subject) }} />
                 <div>
                   <strong>{r.title}</strong>
                   <small>
-                    {[r.subject, r.material, r.unit]
-                      .filter(Boolean)
-                      .join(" · ")}
+                    <span
+                      className="subject-badge"
+                      style={{ color: subjectColor(r.subject) }}
+                    >
+                      {r.subject}
+                    </span>
+                    {[r.material, r.unit].filter(Boolean).join(" · ")}
                   </small>
                 </div>
                 <div className="timeline-time">

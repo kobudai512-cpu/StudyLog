@@ -28,8 +28,8 @@ test("下のタブで Log に切り替え、教材をタップして記録でき
   await expect(reportTab).toHaveAttribute("aria-selected", "true");
   await logTab.click();
   await expect(logTab).toHaveAttribute("aria-selected", "true");
-  const shelf = page.locator(".shelf", {
-    has: page.locator("summary", { hasText: "英語" }),
+  const shelf = page.locator(".shelves .screen-card", {
+    has: page.getByRole("heading", { name: "英語" }),
   });
   const book = shelf.getByRole("button").first();
   await expect(book).toBeInViewport();

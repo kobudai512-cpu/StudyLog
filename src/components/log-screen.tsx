@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { DEMO_OPTIONS, type RecordPreset } from "./record-dialog";
 import { materialShelf } from "@/lib/materials";
 import type { RecordOptions } from "@/lib/record-input";
@@ -58,39 +58,31 @@ export default function LogScreen({
       {shelf.length === 0 && (
         <p className="empty-records">Materials you log will appear here.</p>
       )}
-      {shelf.map(({ subject, materials }) => (
-        <details key={subject} className="shelf" open>
-          <summary>
-            <i
-              style={{
-                background: subject ? subjectColor(subject) : "var(--slate)",
-              }}
-            />
-            {subject || "Other"}
-            <ChevronDown size={24} aria-hidden />
-          </summary>
-          <div className="shelf-grid">
-            {materials.map((name) => (
-              <button
-                type="button"
-                key={name}
-                onClick={() => onLog({ subject, material: name })}
-              >
-                <span
-                  className="book"
-                  style={{
-                    background: subject
-                      ? subjectColor(subject)
-                      : "var(--slate)",
-                  }}
-                  aria-hidden
-                />
-                <span className="book-name">{name}</span>
-              </button>
-            ))}
-          </div>
-        </details>
-      ))}
+      <div className="shelves">
+        {shelf.map(({ subject, materials }) => (
+          <section key={subject} className="screen-card">
+            <h3>
+              <i
+                style={{
+                  background: subject ? subjectColor(subject) : "var(--slate)",
+                }}
+              />
+              {subject || "Other"}
+            </h3>
+            <div className="material-chips">
+              {materials.map((name) => (
+                <button
+                  type="button"
+                  key={name}
+                  onClick={() => onLog({ subject, material: name })}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </section>
   );
 }
