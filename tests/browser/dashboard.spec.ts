@@ -209,3 +209,31 @@ test("目標を時間と分で設定し、週ごとに保持する", async ({ pa
     ),
   ).toBe(true);
 });
+
+test("記録フォームは1画面に収まり、スマホではキーボードを勝手に出さない", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/demo");
+  const open = page.getByRole("button", { name: "Log study", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Log study" });
+  const title = dialog.getByLabel("What you studied", { exact: true });
+  // The fields are enabled from the second opening on, as on a phone with
+  // cached choices, so that is when a text field could take focus.
+  await open.click();
+  await expect(title).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await open.click();
+  await expect(dialog).toBeVisible();
+  if (isMobile) await expect(title).not.toBeFocused();
+  else await expect(title).toBeFocused();
+  // Roughly what is left above the keyboard on the user's phone.
+  expect((await dialog.boundingBox())!.height).toBeLessThanOrEqual(500);
+  // Rows clip their overflow, so check the narrowest phone explicitly.
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(
+    await dialog
+      .locator(".log-rows")
+      .evaluate((e) => e.scrollWidth <= e.clientWidth),
+  ).toBe(true);
+});

@@ -91,6 +91,7 @@ export default function RecordDialog({
   onSaved: (record?: StudyRecord) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const titleInput = useRef<HTMLInputElement>(null);
   const [options, setOptions] = useState<RecordOptions | null>(null);
   const [title, setTitle] = useState("");
   const [material, setMaterial] = useState("");
@@ -118,6 +119,10 @@ export default function RecordDialog({
   async function open(fromTimer: boolean, preset?: RecordPreset) {
     const stopped = fromTimer ? stopTimer(mode) : null;
     dialog.current?.showModal();
+    // On a phone, focusing a text field would cover half the form with the
+    // keyboard, so only devices with a mouse start in the title.
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches)
+      titleInput.current?.focus();
     if (stopped) {
       const fields = timerFields(stopped.startedAt, stopped.stoppedAt);
       setEndedAt(fields.endedAt);
@@ -170,7 +175,7 @@ export default function RecordDialog({
   return (
     <dialog
       ref={dialog}
-      className="record-dialog"
+      className="record-dialog log-dialog"
       aria-labelledby="record-dialog-title"
     >
       <div className="record-dialog-heading">
@@ -271,68 +276,72 @@ export default function RecordDialog({
           </p>
         )}
         <fieldset disabled={loading || !options}>
-          <label>
-            What you studied
-            <input
-              autoFocus
-              required
-              maxLength={160}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Physics test prep"
-            />
-          </label>
-          <label>
-            Subject
-            <select
-              aria-label="Subject"
-              required
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-            >
-              <option value="">Choose a subject</option>
-              {options?.subjects.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Finished at
-            <input
-              type="datetime-local"
-              required
-              value={endedAt}
-              min="2000-01-01T00:00"
-              onChange={(e) => setEndedAt(e.target.value)}
-            />
-          </label>
-          <DurationInput
-            label="Time studied"
-            hours={hours}
-            minutes={minutes}
-            onHours={setHours}
-            onMinutes={setMinutes}
-            maxHours={24}
+          <input
+            ref={titleInput}
+            className="log-title"
+            aria-label="What you studied"
+            required
+            maxLength={160}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="What did you study?"
           />
-          {options?.hasMaterial && (
-            <MaterialPicker
-              materials={options.materials ?? []}
-              value={material}
-              typing={typingMaterial}
-              onChange={setMaterial}
-              onTyping={setTypingMaterial}
+          <div className="log-rows">
+            <label className="log-row">
+              <span>Subject</span>
+              <select
+                aria-label="Subject"
+                required
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+              >
+                <option value="">Choose</option>
+                {options?.subjects.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+              <ChevronDown size={16} aria-hidden />
+            </label>
+            {options?.hasMaterial && (
+              <MaterialPicker
+                materials={options.materials ?? []}
+                value={material}
+                typing={typingMaterial}
+                onChange={setMaterial}
+                onTyping={setTypingMaterial}
+              />
+            )}
+            <DurationInput
+              label="Time studied"
+              hours={hours}
+              minutes={minutes}
+              onHours={setHours}
+              onMinutes={setMinutes}
+              maxHours={24}
             />
-          )}
-          {options?.hasUnit && (
-            <label>
-              Unit (optional)
+            <label className="log-row">
+              <span>Finished at</span>
               <input
-                maxLength={200}
-                value={unit}
-                onChange={(e) => setUnit(e.target.value)}
+                type="datetime-local"
+                required
+                value={endedAt}
+                min="2000-01-01T00:00"
+                onChange={(e) => setEndedAt(e.target.value)}
               />
             </label>
-          )}
+            {options?.hasUnit && (
+              <label className="log-row">
+                <span>Unit</span>
+                <input
+                  aria-label="Unit (optional)"
+                  maxLength={200}
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                  placeholder="Optional"
+                />
+              </label>
+            )}
+          </div>
         </fieldset>
 
         {error && (
@@ -380,30 +389,29 @@ function MaterialPicker({
   }, [open]);
   if (typing || materials.length === 0)
     return (
-      <div className="material-field">
-        <span className="material-label-row">
-          Material (optional)
-          {materials.length > 0 && (
-            <button
-              type="button"
-              className="material-switch"
-              onClick={() => {
-                onChange("");
-                onTyping(false);
-              }}
-            >
-              Choose from list
-            </button>
-          )}
-        </span>
+      <div className="log-row">
+        <span>Material</span>
         <input
           aria-label="Material (optional)"
           autoFocus={materials.length > 0}
           maxLength={100}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="New material name"
+          placeholder={materials.length > 0 ? "New material" : "Optional"}
         />
+        {materials.length > 0 && (
+          <button
+            type="button"
+            className="material-switch"
+            aria-label="Choose from list"
+            onClick={() => {
+              onChange("");
+              onTyping(false);
+            }}
+          >
+            <ChevronDown size={16} aria-hidden />
+          </button>
+        )}
       </div>
     );
   const pick = (next: string) => {
@@ -411,11 +419,10 @@ function MaterialPicker({
     setOpen(false);
   };
   return (
-    <div className="material-field">
-      <span>Material (optional)</span>
+    <>
       <button
         type="button"
-        className="material-trigger"
+        className="log-row material-trigger"
         aria-label="Material (optional)"
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -425,10 +432,11 @@ function MaterialPicker({
           setOpen((v) => !v);
         }}
       >
-        <span className={value ? undefined : "placeholder"}>
-          {value || "No material"}
+        <span>Material</span>
+        <span className={value ? "material-value" : "material-value empty"}>
+          {value || "Optional"}
         </span>
-        <ChevronDown size={18} aria-hidden />
+        <ChevronDown size={16} aria-hidden />
       </button>
       {open && (
         <div
@@ -469,6 +477,6 @@ function MaterialPicker({
           </button>
         </div>
       )}
-    </div>
+    </>
   );
 }
