@@ -1,5 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import { ChevronDown, ExternalLink, Plus, X } from "lucide-react";
 import DurationInput from "./duration-input";
 import TimerButton from "./timer-button";
@@ -30,7 +36,7 @@ import {
 } from "@/lib/record-options-cache";
 import { timerFields } from "@/lib/study-timer";
 
-const DEMO_OPTIONS: RecordOptions = {
+export const DEMO_OPTIONS: RecordOptions = {
   enabled: true,
   subjects: Object.keys(SUBJECT_COLORS).filter((s) => s !== "未分類"),
   hasUnit: true,
@@ -42,12 +48,45 @@ const DEMO_OPTIONS: RecordOptions = {
   ],
 };
 
+export type RecordPreset = { subject?: string; material: string };
+export type RecordDialogHandle = {
+  open: (preset?: RecordPreset) => void;
+  openFromTimer: () => void;
+};
+
+export function RecordActions({
+  mode,
+  onOpen,
+  onStop,
+}: {
+  mode: "live" | "demo";
+  onOpen: () => void;
+  onStop: () => void;
+}) {
+  const timer = useStudyTimer(mode);
+  return (
+    <>
+      <TimerButton
+        timer={timer}
+        onStart={() => startTimer(mode)}
+        onStop={onStop}
+      />
+      <button type="button" className="record-shortcut" onClick={onOpen}>
+        <Plus size={16} />
+        Log study
+      </button>
+    </>
+  );
+}
+
 // Saving never blocks the form: the record is queued, the dialog closes,
 // and the dashboard shows it at once while Notion catches up.
 export default function RecordDialog({
+  ref,
   mode,
   onSaved,
 }: {
+  ref: Ref<RecordDialogHandle>;
   mode: "live" | "demo";
   onSaved: (record?: StudyRecord) => void;
 }) {
@@ -66,14 +105,17 @@ export default function RecordDialog({
   const [unit, setUnit] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const timer = useStudyTimer(mode);
   // Set while the form holds a stopped timer's time.
   const [timed, setTimed] = useState<"filled" | "too-long" | null>(null);
   useEffect(() => {
     // Warm the form's choices while the dashboard loads.
     if (mode === "live") void refreshRecordOptions().catch(() => {});
   }, [mode]);
-  async function open(fromTimer = false) {
+  useImperativeHandle(ref, () => ({
+    open: (preset) => void open(false, preset),
+    openFromTimer: () => void open(true),
+  }));
+  async function open(fromTimer: boolean, preset?: RecordPreset) {
     const stopped = fromTimer ? stopTimer(mode) : null;
     dialog.current?.showModal();
     if (stopped) {
@@ -86,6 +128,11 @@ export default function RecordDialog({
       setEndedAt(tokyoDateTimeInput());
       // A time left by the timer does not belong to a hand-written record.
       if (timed) clearTimed();
+    }
+    if (preset) {
+      if (preset.subject !== undefined) setSubject(preset.subject);
+      setMaterial(preset.material);
+      setTypingMaterial(false);
     }
     setError("");
     if (mode === "demo") {
@@ -121,207 +168,192 @@ export default function RecordDialog({
     setTypingMaterial(false);
   }
   return (
-    <>
-      <TimerButton
-        timer={timer}
-        onStart={() => startTimer(mode)}
-        onStop={() => void open(true)}
-      />
-      <button
-        type="button"
-        className="record-shortcut"
-        onClick={() => void open()}
-      >
-        <Plus size={16} />
-        Log study
-      </button>
-      <dialog
-        ref={dialog}
-        className="record-dialog"
-        aria-labelledby="record-dialog-title"
-      >
-        <div className="record-dialog-heading">
-          <div>
-            <h2 id="record-dialog-title">Log study</h2>
-            {mode === "demo" && (
-              <p>Demo: adds to the sample data. Nothing is saved to Notion.</p>
-            )}
-          </div>
-          <button
-            type="button"
-            className="dialog-close"
-            aria-label="Close the study form"
-            onClick={() => dialog.current?.close()}
-          >
-            <X size={20} />
-          </button>
+    <dialog
+      ref={dialog}
+      className="record-dialog"
+      aria-labelledby="record-dialog-title"
+    >
+      <div className="record-dialog-heading">
+        <div>
+          <h2 id="record-dialog-title">Log study</h2>
+          {mode === "demo" && (
+            <p>Demo: adds to the sample data. Nothing is saved to Notion.</p>
+          )}
         </div>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!options?.enabled) return;
-            setError("");
-            let input;
-            try {
-              input = parseRecordInput({
-                title,
-                subject,
-                material: options.hasMaterial ? material : "",
-                endedAt: `${endedAt}+09:00`,
-                durationMinutes: Number(duration),
-                unit: options.hasUnit ? unit : "",
-              });
-            } catch (e) {
-              setError((e as Error).message);
+        <button
+          type="button"
+          className="dialog-close"
+          aria-label="Close the study form"
+          onClick={() => dialog.current?.close()}
+        >
+          <X size={20} />
+        </button>
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!options?.enabled) return;
+          setError("");
+          let input;
+          try {
+            input = parseRecordInput({
+              title,
+              subject,
+              material: options.hasMaterial ? material : "",
+              endedAt: `${endedAt}+09:00`,
+              durationMinutes: Number(duration),
+              unit: options.hasUnit ? unit : "",
+            });
+          } catch (e) {
+            setError((e as Error).message);
+            return;
+          }
+          if (mode === "demo") {
+            const record: StudyRecord = {
+              id: `demo-new-${crypto.randomUUID()}`,
+              date: tokyoDate(input.endedAt),
+              title: input.title,
+              subject: input.subject,
+              material: input.material,
+              unit: input.unit,
+              durationMinutes: input.durationMinutes,
+              endedAt: input.endedAt,
+              updatedAt: new Date().toISOString(),
+              notionUrl: "",
+            };
+            if (!estimatedInterval(record)) {
+              setError("Check the end time.");
               return;
             }
-            if (mode === "demo") {
-              const record: StudyRecord = {
-                id: `demo-new-${crypto.randomUUID()}`,
-                date: tokyoDate(input.endedAt),
-                title: input.title,
-                subject: input.subject,
-                material: input.material,
-                unit: input.unit,
-                durationMinutes: input.durationMinutes,
-                endedAt: input.endedAt,
-                updatedAt: new Date().toISOString(),
-                notionUrl: "",
-              };
-              if (!estimatedInterval(record)) {
-                setError("Check the end time.");
-                return;
-              }
-              onSaved(record);
-            } else {
-              enqueueRecord(input);
-              if (input.material) rememberMaterial(input.material);
-            }
-            if (timed) clearTimer(mode);
-            reset();
-            dialog.current?.close();
-          }}
-        >
-          {timed && (
-            <div className="timer-note">
-              <span>
-                {timed === "filled"
-                  ? "Time filled in from your timer"
-                  : "Timer ran over 24h. Enter the time yourself."}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  resumeTimer(mode);
-                  clearTimed();
-                  dialog.current?.close();
-                }}
-              >
-                Keep timing
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  clearTimer(mode);
-                  clearTimed();
-                  dialog.current?.close();
-                }}
-              >
-                Discard
-              </button>
-            </div>
-          )}
-          {loading && <p role="status">Loading fields from Notion…</p>}
-          {options && !options.enabled && (
-            <p className="notice">
-              Saving is not set up yet. You can still fill in a draft.
-            </p>
-          )}
-          <fieldset disabled={loading || !options}>
-            <label>
-              What you studied
-              <input
-                autoFocus
-                required
-                maxLength={160}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Physics test prep"
-              />
-            </label>
-            <label>
-              Subject
-              <select
-                aria-label="Subject"
-                required
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-              >
-                <option value="">Choose a subject</option>
-                {options?.subjects.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Finished at
-              <input
-                type="datetime-local"
-                required
-                value={endedAt}
-                min="2000-01-01T00:00"
-                onChange={(e) => setEndedAt(e.target.value)}
-              />
-            </label>
-            <DurationInput
-              label="Time studied"
-              hours={hours}
-              minutes={minutes}
-              onHours={setHours}
-              onMinutes={setMinutes}
-              maxHours={24}
-            />
-            {options?.hasMaterial && (
-              <MaterialPicker
-                materials={options.materials ?? []}
-                value={material}
-                typing={typingMaterial}
-                onChange={setMaterial}
-                onTyping={setTypingMaterial}
-              />
-            )}
-            {options?.hasUnit && (
-              <label>
-                Unit (optional)
-                <input
-                  maxLength={200}
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                />
-              </label>
-            )}
-          </fieldset>
-
-          {error && (
-            <p className="notice error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="record-dialog-actions">
-            <a href={STUDY_LOG_URL} target="_blank" rel="noreferrer">
-              Open in Notion <ExternalLink size={14} />
-            </a>
+            onSaved(record);
+          } else {
+            enqueueRecord(input);
+            if (input.material) rememberMaterial(input.material);
+          }
+          if (timed) clearTimer(mode);
+          reset();
+          dialog.current?.close();
+        }}
+      >
+        {timed && (
+          <div className="timer-note">
+            <span>
+              {timed === "filled"
+                ? "Time filled in from your timer"
+                : "Timer ran over 24h. Enter the time yourself."}
+            </span>
             <button
-              type="submit"
-              className="primary"
-              disabled={loading || !options?.enabled}
+              type="button"
+              onClick={() => {
+                resumeTimer(mode);
+                clearTimed();
+                dialog.current?.close();
+              }}
             >
-              {mode === "demo" ? "Add to demo" : "Save"}
+              Keep timing
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                clearTimer(mode);
+                clearTimed();
+                dialog.current?.close();
+              }}
+            >
+              Discard
             </button>
           </div>
-        </form>
-      </dialog>
-    </>
+        )}
+        {loading && <p role="status">Loading fields from Notion…</p>}
+        {options && !options.enabled && (
+          <p className="notice">
+            Saving is not set up yet. You can still fill in a draft.
+          </p>
+        )}
+        <fieldset disabled={loading || !options}>
+          <label>
+            What you studied
+            <input
+              autoFocus
+              required
+              maxLength={160}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Physics test prep"
+            />
+          </label>
+          <label>
+            Subject
+            <select
+              aria-label="Subject"
+              required
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+            >
+              <option value="">Choose a subject</option>
+              {options?.subjects.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Finished at
+            <input
+              type="datetime-local"
+              required
+              value={endedAt}
+              min="2000-01-01T00:00"
+              onChange={(e) => setEndedAt(e.target.value)}
+            />
+          </label>
+          <DurationInput
+            label="Time studied"
+            hours={hours}
+            minutes={minutes}
+            onHours={setHours}
+            onMinutes={setMinutes}
+            maxHours={24}
+          />
+          {options?.hasMaterial && (
+            <MaterialPicker
+              materials={options.materials ?? []}
+              value={material}
+              typing={typingMaterial}
+              onChange={setMaterial}
+              onTyping={setTypingMaterial}
+            />
+          )}
+          {options?.hasUnit && (
+            <label>
+              Unit (optional)
+              <input
+                maxLength={200}
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+              />
+            </label>
+          )}
+        </fieldset>
+
+        {error && (
+          <p className="notice error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="record-dialog-actions">
+          <a href={STUDY_LOG_URL} target="_blank" rel="noreferrer">
+            Open in Notion <ExternalLink size={14} />
+          </a>
+          <button
+            type="submit"
+            className="primary"
+            disabled={loading || !options?.enabled}
+          >
+            {mode === "demo" ? "Add to demo" : "Save"}
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 

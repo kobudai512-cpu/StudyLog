@@ -3006,3 +3006,149 @@ button.heatmap-cell:hover {
     display: none;
   }
 }
+
+/* Screens side by side, swiped or switched with the bottom tab bar. */
+.has-screens {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.screen-strip {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.screen-strip::-webkit-scrollbar {
+  display: none;
+}
+.screen {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-padding-top: 24px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.screen-tabs {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.screen-tabs button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 160px;
+  height: 64px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.screen-tabs button[aria-selected="true"] {
+  color: var(--accent);
+  font-weight: 650;
+}
+.screen-tabs button:focus-visible {
+  outline-offset: -8px;
+}
+
+/* Log screen: materials on a shelf per subject. */
+.log-screen {
+  max-width: 1256px;
+  margin: auto;
+  padding: 16px 40px 32px;
+}
+.log-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.log-heading h2 {
+  font-size: 28px;
+  font-weight: 600;
+}
+.shelf {
+  border-top: 1px solid var(--border);
+  padding-bottom: 16px;
+}
+.shelf summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  font-size: 16px;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+.shelf summary::-webkit-details-marker {
+  display: none;
+}
+.shelf summary svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.shelf[open] summary svg {
+  transform: rotate(180deg);
+}
+.shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 24px 8px;
+}
+.shelf-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--ink);
+}
+.shelf-grid button:active {
+  background: var(--surface);
+}
+.book {
+  width: 56px;
+  height: 72px;
+  border-radius: 8px;
+  /* The spine. */
+  box-shadow: inset 8px 0 0 #1d223266;
+}
+.book-name {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+@media (max-width: 600px) {
+  .log-screen {
+    padding-inline: 16px;
+  }
+}
+@media (min-width: 801px) {
+  .shelf-grid {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+}

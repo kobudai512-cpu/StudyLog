@@ -1,6 +1,6 @@
 "use client";
 import { useSessionRenewal } from "./use-session-renewal";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signIn, signOut } from "next-auth/react";
 import Link from "next/link";
 import {
@@ -36,7 +36,12 @@ import {
   WeeklyTrend,
 } from "./study-features";
 import { shiftedWeek } from "@/lib/study-features";
-import RecordDialog from "./record-dialog";
+import LogScreen from "./log-screen";
+import RecordDialog, {
+  RecordActions,
+  type RecordDialogHandle,
+} from "./record-dialog";
+import ScreenPager from "./screen-pager";
 import RecordOutbox from "./record-outbox";
 import {
   onRecordSaved,
@@ -108,6 +113,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
   const [calendarMonth, setCalendarMonth] = useState("");
   const canRead = mode === "demo" || authenticated;
   const outbox = useRecordOutbox();
+  const recordDialog = useRef<RecordDialogHandle>(null);
   const load = useCallback(
     async (force = false, signal?: AbortSignal, followUp = 0) => {
       if (mode === "live" && followUp === 0)
@@ -348,11 +354,8 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
       setCustom({ start: addDays(today, -13), end: today });
   };
 
-  return (
-    <div className="app-shell">
-      <a className="skip-link" href="#overview">
-        Skip to content
-      </a>
+  const report = (
+    <>
       {authenticated && (
         <header className="study-header">
           <div className="study-account">
@@ -380,19 +383,10 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
               {(authenticated || mode === "demo") && (
                 <ShareDialog demo={mode === "demo"} />
               )}
-              <RecordDialog
+              <RecordActions
                 mode={mode}
-                onSaved={(record) => {
-                  if (record)
-                    setData((current) =>
-                      current
-                        ? {
-                            ...current,
-                            records: [record, ...current.records],
-                          }
-                        : current,
-                    );
-                }}
+                onOpen={() => recordDialog.current?.open()}
+                onStop={() => recordDialog.current?.openFromTimer()}
               />
             </div>
           )}
@@ -1168,6 +1162,41 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
           </span>
         </footer>
       </main>
+    </>
+  );
+  return (
+    <div className={canRead ? "app-shell has-screens" : "app-shell"}>
+      <a className="skip-link" href="#overview">
+        Skip to content
+      </a>
+      {canRead ? (
+        <>
+          <ScreenPager
+            report={report}
+            log={
+              <LogScreen
+                mode={mode}
+                records={allRecords}
+                onLog={(preset) => recordDialog.current?.open(preset)}
+              />
+            }
+          />
+          <RecordDialog
+            ref={recordDialog}
+            mode={mode}
+            onSaved={(record) => {
+              if (record)
+                setData((current) =>
+                  current
+                    ? { ...current, records: [record, ...current.records] }
+                    : current,
+                );
+            }}
+          />
+        </>
+      ) : (
+        report
+      )}
     </div>
   );
 }
