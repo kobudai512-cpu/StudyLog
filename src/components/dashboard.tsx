@@ -41,6 +41,7 @@ import RecordDialog, {
   type RecordDialogHandle,
 } from "./record-dialog";
 import ScreenPager from "./screen-pager";
+import StoryEntry from "./story-entry";
 import TimelineScreen from "./timeline-screen";
 import RecordOutbox from "./record-outbox";
 import {
@@ -415,6 +416,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
           </section>
         ) : (
           <>
+            <StoryEntry records={baseRecords} goals={data?.goals ?? []} />
             <section className="toolbar" aria-label="Filters">
               <div className="period-tabs">
                 {PERIODS.map(([value, label]) => (

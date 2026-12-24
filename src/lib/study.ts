@@ -157,7 +157,7 @@ export function estimatedInterval(record: StudyRecord) {
   return { start, end };
 }
 // Only the Tokyo days the interval touches are visited, not the whole range.
-function recordDays(record: StudyRecord, range: Range) {
+export function recordDays(record: StudyRecord, range: Range) {
   const interval = estimatedInterval(record);
   if (!interval || record.durationMinutes === 0)
     return record.date >= range.start && record.date <= range.end
