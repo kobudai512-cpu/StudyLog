@@ -41,6 +41,7 @@ import RecordDialog, {
   type RecordDialogHandle,
 } from "./record-dialog";
 import ScreenPager from "./screen-pager";
+import StudyCity from "./study-city";
 import StoryEntry from "./story-entry";
 import TimelineScreen from "./timeline-screen";
 import RecordOutbox from "./record-outbox";
@@ -927,6 +928,12 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     setMaterial(value);
                     document.getElementById("overview")?.focus();
                   }}
+                />
+                <StudyCity
+                  records={baseRecords}
+                  subject={subject}
+                  material={material}
+                  today={today}
                 />
                 <StudyHeatmap
                   records={records}
