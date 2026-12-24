@@ -945,6 +945,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                 />
                 <StudyCalendar
                   records={records}
+                  posterRecords={baseRecords}
                   month={calendarMonth || today.slice(0, 7)}
                   onMonth={setCalendarMonth}
                   subject={subject}

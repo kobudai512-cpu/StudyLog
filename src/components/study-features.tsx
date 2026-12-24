@@ -1,6 +1,19 @@
 "use client";
-import { useEffect, useMemo, useRef, type KeyboardEvent } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, Target } from "lucide-react";
+import dynamic from "next/dynamic";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Flower2,
+  Target,
+} from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -29,6 +42,8 @@ import {
 import { GOALS_URL } from "@/lib/goals";
 import GoalDialog from "./goal-dialog";
 import type { WeeklyStudyGoal } from "@/lib/study";
+
+const PosterDialog = dynamic(() => import("./poster-dialog"), { ssr: false });
 
 export function WeeklyGoal({
   total,
@@ -138,6 +153,7 @@ export function StudyCalendar({
   selectedDate,
   today,
   onDay,
+  posterRecords,
 }: {
   records: StudyRecord[];
   month: string;
@@ -146,7 +162,10 @@ export function StudyCalendar({
   selectedDate?: string;
   today: string;
   onDay: (date: string) => void;
+  // Every record, whatever the filters. The poster button needs it.
+  posterRecords?: StudyRecord[];
 }) {
+  const [posterOpen, setPosterOpen] = useState(false);
   const cells = useMemo(
     () => monthCalendar(records, month, subject),
     [records, month, subject],
@@ -163,6 +182,15 @@ export function StudyCalendar({
           <h3>Calendar</h3>
           <p>Pick a day to see its hours and records</p>
         </div>
+        {posterRecords && (
+          <button
+            className="refresh-button"
+            onClick={() => setPosterOpen(true)}
+          >
+            <Flower2 size={16} />
+            Poster
+          </button>
+        )}
       </div>
       <div className="calendar-navigation">
         <button
@@ -223,6 +251,14 @@ export function StudyCalendar({
         {subject === "all" ? "All subjects" : subject} · A day without a record
         doesn&apos;t mean you didn&apos;t study.
       </p>
+      {posterRecords && posterOpen && (
+        <PosterDialog
+          records={posterRecords}
+          initialMonth={month > today.slice(0, 7) ? today.slice(0, 7) : month}
+          today={today}
+          onClose={() => setPosterOpen(false)}
+        />
+      )}
     </section>
   );
 }
