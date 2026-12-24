@@ -4,6 +4,7 @@ import type { CacheStore } from "./cache-types";
 import {
   createNotionRecord,
   recordSchema,
+  updateNotionRecord,
   writingEnabled,
   type RecordSchema,
 } from "./notion-write";
@@ -12,6 +13,7 @@ import {
   RecordError,
   type CreatedRecord,
 } from "./record-input";
+import { parseRecordEdit, type EditedRecord } from "./record-edit";
 const WEEK = 7 * 86400000;
 function retrySeconds(e: unknown) {
   const headers = (e as { headers?: Headers | Record<string, unknown> })
@@ -166,6 +168,78 @@ export async function submitRecord(
       );
     }
     return result;
+  } finally {
+    await lease().catch(() => {});
+  }
+}
+
+// Setting the same values twice is harmless, so an edit needs no submission
+// history: only the shared lock and Notion's rate limit are respected.
+export async function submitRecordEdit(
+  value: unknown,
+  store: CacheStore = configuredStore("record-submissions"),
+  schemaLoad: (options?: {
+    fresh?: boolean;
+  }) => Promise<RecordSchema> = recordSchema,
+  update = updateNotionRecord,
+): Promise<EditedRecord> {
+  if (!writingEnabled())
+    throw new RecordError("Notionへの保存は設定待ちです。", 503);
+  const edit = parseRecordEdit(value);
+  const { subject, material, unit } = edit.changes;
+  const lease = await store.lock();
+  if (!lease)
+    throw new RecordError(
+      "別の記録を保存中です。少し待って再試行してください。",
+      429,
+      10,
+    );
+  try {
+    const state = await store.read();
+    if (state.retryNotBefore && state.retryNotBefore > Date.now())
+      throw new RecordError(
+        "Notionの呼び出し制限中です。少し待ってください。",
+        429,
+        Math.ceil((state.retryNotBefore - Date.now()) / 1000),
+      );
+    const missing = (s: RecordSchema) =>
+      (subject !== undefined && !s.subjects.includes(subject)) ||
+      (unit !== undefined && !s.hasUnit) ||
+      (material !== undefined && !s.bindings.material);
+    let schema = await schemaLoad();
+    if (missing(schema)) schema = await schemaLoad({ fresh: true });
+    if (missing(schema))
+      throw new RecordError(
+        "Notionの項目が変わりました。フォームを開き直してください。",
+      );
+    try {
+      const result = await update(edit, schema);
+      return { ...result, savedAt: new Date().toISOString() };
+    } catch (e) {
+      if (e instanceof RecordError) throw e;
+      const code = (e as { status?: number }).status;
+      if (code === 429) {
+        const retry = retrySeconds(e);
+        state.retryNotBefore = Date.now() + retry * 1000;
+        await lease.write(state).catch(() => {});
+        throw new RecordError(
+          "Notionの呼び出し制限中です。少し待ってください。",
+          429,
+          retry,
+        );
+      }
+      if (code && [400, 401, 403, 404].includes(code))
+        throw new RecordError(
+          "変更できませんでした。Notion接続の「コンテンツを更新」の権限を確認してください。",
+          503,
+        );
+      throw new RecordError(
+        "変更できたか確認できません。更新して、記録を確認してください。",
+        409,
+        undefined,
+        true,
+      );
+    }
   } finally {
     await lease().catch(() => {});
   }

@@ -9,6 +9,7 @@ import {
   LogOut,
   RefreshCw,
   ShieldCheck,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   DailyChart,
@@ -20,6 +21,7 @@ import {
   WeeklyTrend,
 } from "./study-features";
 import { shiftedWeek } from "@/lib/study-features";
+import EditDialog, { type EditDialogHandle } from "./edit-dialog";
 import LogScreen from "./log-screen";
 import RecordDialog, {
   ActiveTimer,
@@ -35,6 +37,7 @@ import {
   useRecordOutbox,
 } from "./use-record-outbox";
 import { visibleRecords } from "@/lib/record-outbox";
+import { withEdits, type LocalEdit } from "@/lib/record-edit";
 import { clearRecordOptions } from "@/lib/record-options-cache";
 import MaterialRanking from "./material-ranking";
 import { filterMaterial } from "@/lib/materials";
@@ -48,6 +51,7 @@ import {
   rangeLabel,
   tokyoDate,
   type Period,
+  type StudyRecord,
   type StudyResponse,
 } from "@/lib/study";
 
@@ -84,11 +88,12 @@ type Props = {
   authenticated: boolean;
   authReady: boolean;
 };
-const PERIODS: [Period, string][] = [
-  ["today", "Today"],
-  ["week", "This week"],
-  ["month", "This month"],
-  ["custom", "Custom"],
+// The last name is for a phone, where the filter button shares the row.
+const PERIODS: [Period, string, string][] = [
+  ["today", "Today", "Today"],
+  ["week", "This week", "Week"],
+  ["month", "This month", "Month"],
+  ["custom", "Custom", "Custom"],
 ];
 export default function Dashboard({ mode, authenticated, authReady }: Props) {
   useSessionRenewal(authenticated);
@@ -103,9 +108,12 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
   const [scenario, setScenario] = useState("normal");
   const [weekOffset, setWeekOffset] = useState(0);
   const [calendarMonth, setCalendarMonth] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [edits, setEdits] = useState<Record<string, LocalEdit>>({});
   const canRead = mode === "demo" || authenticated;
   const outbox = useRecordOutbox();
   const recordDialog = useRef<RecordDialogHandle>(null);
+  const editDialog = useRef<EditDialogHandle>(null);
   const load = useCallback(
     async (force = false, signal?: AbortSignal, followUp = 0) => {
       if (mode === "live" && followUp === 0)
@@ -178,12 +186,19 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
     if (mode === "live" && data) reconcileRecords(syncedIds);
   }, [mode, data, syncedIds]);
   // Records still on their way to Notion are shown and counted right away.
-  const allRecords = useMemo(
-    () =>
-      mode === "live"
-        ? [...visibleRecords(outbox, syncedIds), ...(data?.records ?? [])]
-        : (data?.records ?? []),
-    [mode, outbox, syncedIds, data],
+  const allRecords = useMemo(() => {
+    const synced = data ? withEdits(data.records, edits, data.syncedAt) : [];
+    return mode === "live"
+      ? [...visibleRecords(outbox, syncedIds), ...synced]
+      : synced;
+  }, [mode, outbox, syncedIds, data, edits]);
+  const canEdit = useCallback(
+    (r: StudyRecord) => syncedIds.has(r.id),
+    [syncedIds],
+  );
+  const editRecord = useCallback(
+    (r: StudyRecord) => editDialog.current?.open(r),
+    [],
   );
   const baseRecords = useMemo(
     () => (scenario === "empty" ? [] : allRecords),
@@ -326,6 +341,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
       ? "Demo: could not reach Notion. Showing the last synced data."
       : error || data?.error;
   const issues = (data?.issues.length ?? 0) + (scenario === "issues" ? 2 : 0);
+  const filtersOn = Number(material !== "all") + Number(subject !== "all");
   const selectPeriod = (value: Period) => {
     setPeriod(value);
     if (value === "week") setWeekOffset(0);
@@ -370,7 +386,7 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
             <StoryEntry records={baseRecords} goals={data?.goals ?? []} />
             <section className="toolbar" aria-label="Filters">
               <div className="period-tabs">
-                {PERIODS.map(([value, label]) => (
+                {PERIODS.map(([value, label, short]) => (
                   <button
                     key={value}
                     disabled={!today}
@@ -380,14 +396,29 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     className={period === value ? "selected" : ""}
                     onClick={() => selectPeriod(value)}
                   >
-                    <span>{label}</span>
+                    <span>
+                      <span className="wide-only">{label}</span>
+                      <span className="phone-only">{short}</span>
+                    </span>
                     <span id={`total-${value}`}>
                       {totals[value] ?? (value === "custom" ? "Dates" : "–")}
                     </span>
                   </button>
                 ))}
               </div>
-              <div className="toolbar-right">
+              <button
+                className={`refresh-button icon-only filter-toggle${filtersOn ? " is-on" : ""}`}
+                aria-label={filtersOn ? `Filters, ${filtersOn} on` : "Filters"}
+                aria-expanded={filtersOpen}
+                aria-controls="report-filters"
+                onClick={() => setFiltersOpen(!filtersOpen)}
+              >
+                <SlidersHorizontal size={20} />
+              </button>
+              <div
+                id="report-filters"
+                className={`toolbar-right${filtersOpen ? " is-open" : ""}`}
+              >
                 <select
                   aria-label="Material"
                   value={material}
@@ -452,6 +483,18 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                   />
                 </label>
                 <small>Up to 366 days</small>
+              </div>
+            )}
+            {/* With the choices folded away, a phone still says what is counted. */}
+            {subject !== "all" && !filtersOpen && (
+              <div className="material-filter-note phone-only">
+                Showing {subject}
+                <button
+                  className="refresh-button"
+                  onClick={() => setSubject("all")}
+                >
+                  Show all subjects
+                </button>
               </div>
             )}
             {material !== "all" && (
@@ -777,7 +820,21 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                 onLog={(preset) => recordDialog.current?.open(preset)}
               />
             }
-            timeline={<TimelineScreen records={allRecords} />}
+            timeline={
+              <TimelineScreen
+                records={allRecords}
+                canEdit={canEdit}
+                onEdit={editRecord}
+              />
+            }
+          />
+          <EditDialog
+            ref={editDialog}
+            mode={mode}
+            onSaved={(edit) => {
+              setEdits((current) => ({ ...current, [edit.record.id]: edit }));
+              if (mode === "live") void load();
+            }}
           />
           <RecordDialog
             ref={recordDialog}

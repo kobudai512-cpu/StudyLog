@@ -1,7 +1,7 @@
 import { authorized } from "@/lib/auth";
 import { sameOrigin } from "@/lib/auth-policy";
 import { recordSchema, writingEnabled } from "@/lib/notion-write";
-import { submitRecord } from "@/lib/record-writer";
+import { submitRecord, submitRecordEdit } from "@/lib/record-writer";
 import { RecordError } from "@/lib/record-input";
 import { invalidateStudy } from "@/lib/sync";
 import { requestJson } from "@/lib/request-json";
@@ -32,7 +32,11 @@ export async function GET() {
     return json({ error: "Notionの入力項目を取得できませんでした。" }, 503);
   }
 }
-export async function POST(request: Request) {
+async function write(
+  request: Request,
+  save: (body: unknown) => Promise<object>,
+  status: number,
+) {
   if (!(await authorized()))
     return json({ error: "ログインが必要です。" }, 401);
   if (!sameOrigin(request))
@@ -40,12 +44,9 @@ export async function POST(request: Request) {
   if (!writingEnabled())
     return json({ error: "Notionへの保存は設定待ちです。" }, 503);
   try {
-    const result = await submitRecord(
-      await requestJson(request),
-      request.headers.get("idempotency-key") || "",
-    );
+    const result = await save(await requestJson(request));
     const refreshed = await invalidateStudy().catch(() => false);
-    return json({ ...result, refreshPending: !refreshed }, 201);
+    return json({ ...result, refreshPending: !refreshed }, status);
   } catch (e) {
     return e instanceof RecordError
       ? json(
@@ -61,4 +62,14 @@ export async function POST(request: Request) {
           503,
         );
   }
+}
+export async function POST(request: Request) {
+  return write(
+    request,
+    (body) => submitRecord(body, request.headers.get("idempotency-key") || ""),
+    201,
+  );
+}
+export async function PATCH(request: Request) {
+  return write(request, (body) => submitRecordEdit(body), 200);
 }

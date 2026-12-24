@@ -245,6 +245,8 @@ input[type="date"] {
 }
 /* This font's tabular figures are typewriter-like, so only columns use them. */
 .timer-button span {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   max-width: 240px;
   text-overflow: ellipsis;
@@ -405,6 +407,13 @@ main,
 }
 .toolbar-right select {
   width: 176px;
+}
+.phone-only,
+.filter-toggle {
+  display: none;
+}
+.show-all {
+  margin-top: 8px;
 }
 .custom-range {
   display: flex;
@@ -1090,7 +1099,10 @@ button.heatmap-cell:hover {
 .timeline-time small {
   font-weight: 400;
 }
-.notion-link {
+.row-action {
+  flex-shrink: 0;
+  padding: 0;
+  background: none;
   display: grid;
   place-items: center;
   width: 48px;
@@ -1099,7 +1111,7 @@ button.heatmap-cell:hover {
   border-radius: var(--control);
   color: var(--faint);
 }
-.notion-link:hover {
+.row-action:hover {
   background: var(--surface);
   color: var(--ink);
 }
@@ -1280,6 +1292,33 @@ footer {
   }
 }
 @media (max-width: 800px) {
+  .wide-only {
+    display: none;
+  }
+  .phone-only {
+    display: revert;
+  }
+  .material-filter-note.phone-only,
+  .filter-toggle {
+    display: flex;
+  }
+  /* The periods and one button; the other choices open below them. */
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+  }
+  .filter-toggle.is-on,
+  .filter-toggle.is-on:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .toolbar-right {
+    grid-column: 1 / -1;
+  }
+  .toolbar-right:not(.is-open) {
+    display: none;
+  }
   /* No timer, no bar: the screen gets its height. */
   .has-screens .app-bar:not(:has(button)) {
     padding: 0;
@@ -1303,7 +1342,7 @@ footer {
   }
   .panel,
   footer {
-    margin-top: 72px;
+    margin-top: 48px;
   }
   .chart-container {
     height: 288px;

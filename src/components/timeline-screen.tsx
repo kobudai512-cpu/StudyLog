@@ -1,6 +1,6 @@
 "use client";
 import { memo, useMemo, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { Pencil } from "lucide-react";
 import {
   minutesLabel,
   recordsByDay,
@@ -25,8 +25,13 @@ const timeLabel = new Intl.DateTimeFormat("en-GB", {
 // Every record, newest first. The filters on the report do not apply here.
 export default memo(function TimelineScreen({
   records,
+  canEdit,
+  onEdit,
 }: {
   records: StudyRecord[];
+  // False for a record still on its way to Notion.
+  canEdit: (record: StudyRecord) => boolean;
+  onEdit: (record: StudyRecord) => void;
 }) {
   const [shown, setShown] = useState(DAYS_PER_STEP);
   const days = useMemo(() => recordsByDay(records), [records]);
@@ -78,16 +83,15 @@ export default memo(function TimelineScreen({
                       </small>
                     )}
                   </div>
-                  {r.notionUrl && (
-                    <a
-                      className="notion-link"
-                      href={r.notionUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Open ${r.title} in Notion`}
+                  {canEdit(r) && (
+                    <button
+                      type="button"
+                      className="row-action"
+                      aria-label={`Edit ${r.title}`}
+                      onClick={() => onEdit(r)}
                     >
-                      <ExternalLink size={16} />
-                    </a>
+                      <Pencil size={16} />
+                    </button>
                   )}
                 </li>
               ))}

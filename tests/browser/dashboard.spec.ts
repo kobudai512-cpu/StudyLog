@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openForm } from "./open-form";
+import { openFilters, openForm } from "./open-form";
 test("Notion目標の表示・週移動・カレンダーから1日と時間帯を表示", async ({
   page,
 }) => {
@@ -72,6 +72,7 @@ test("デモ・フィルター・状態・更新とレスポンシブ表示", as
   await expect(page.getByText("Sample study log")).toBeVisible();
   await expect(page.locator(".material-table tbody tr").first()).toBeVisible();
   await page.getByRole("button", { name: "This month", exact: true }).click();
+  await openFilters(page);
   await page
     .getByRole("region", { name: "Filters" })
     .getByLabel("Subject", { exact: true })
@@ -85,6 +86,7 @@ test("デモ・フィルター・状態・更新とレスポンシブ表示", as
     page.getByRole("alert").filter({ hasText: "start and end dates" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "This week", exact: true }).click();
+  await openFilters(page);
   await page
     .getByRole("region", { name: "Filters" })
     .getByLabel("Subject", { exact: true })

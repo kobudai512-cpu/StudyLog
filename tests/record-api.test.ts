@@ -4,13 +4,16 @@ vi.mock("@/lib/notion-write", () => ({
   writingEnabled: () => true,
   recordSchema: vi.fn(),
 }));
-vi.mock("@/lib/record-writer", () => ({ submitRecord: vi.fn() }));
+vi.mock("@/lib/record-writer", () => ({
+  submitRecord: vi.fn(),
+  submitRecordEdit: vi.fn(),
+}));
 vi.mock("@/lib/sync", () => ({
   invalidateStudy: vi.fn().mockResolvedValue(true),
 }));
 import { authorized } from "@/lib/auth";
-import { submitRecord } from "@/lib/record-writer";
-import { GET, POST } from "@/app/api/records/route";
+import { submitRecord, submitRecordEdit } from "@/lib/record-writer";
+import { GET, PATCH, POST } from "@/app/api/records/route";
 afterEach(() => {
   vi.clearAllMocks();
   vi.unstubAllEnvs();
@@ -59,5 +62,28 @@ describe("記録APIの境界", () => {
     expect(response.status).toBe(201);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(submitRecord).toHaveBeenCalledWith({ title: "演習" }, "test");
+  });
+});
+describe("記録の変更API", () => {
+  const patch = (body: string, origin = "https://app.test") =>
+    PATCH(
+      new Request("https://app.test/api/records", {
+        method: "PATCH",
+        headers: { Origin: origin, "Content-Type": "application/json" },
+        body,
+      }),
+    );
+  it("本人の同一オリジンの送信だけを通す", async () => {
+    vi.stubEnv("NEXTAUTH_URL", "https://app.test");
+    vi.mocked(authorized).mockResolvedValue(false);
+    expect((await patch("{}")).status).toBe(401);
+    vi.mocked(authorized).mockResolvedValue(true);
+    expect((await patch("{}", "https://evil.test")).status).toBe(403);
+    expect(submitRecordEdit).not.toHaveBeenCalled();
+    vi.mocked(submitRecordEdit).mockResolvedValue({
+      updatedAt: "2026-12-24T00:00:00Z",
+      savedAt: "2026-12-24T00:00:01Z",
+    });
+    expect((await patch("{}")).status).toBe(200);
   });
 });
