@@ -145,28 +145,28 @@ function drawBuilding(
     top.back,
   ]);
   const shown = Math.floor(p.slots.length * grown);
+  // Windows of one color share a single path, which keeps the replay smooth.
+  const panes = new Map<string, Path2D>();
+  const step = 1 / (p.columns + 0.35);
+  const high = FLOOR * 0.6 * unit;
   const pane = (slot: number, color: string) => {
-    const floor = Math.floor(slot / (p.columns * 2));
+    let path = panes.get(color);
+    if (!path) panes.set(color, (path = new Path2D()));
     const column = slot % (p.columns * 2);
-    const onLeft = column < p.columns;
-    const [from, to] = onLeft
-      ? [base.left, base.front]
-      : [base.front, base.right];
-    const step = 1 / (p.columns + 0.35);
+    const [from, to] =
+      column < p.columns ? [base.left, base.front] : [base.front, base.right];
     const u = step * ((column % p.columns) + 0.35);
-    const w = step * 0.65;
+    const floor = Math.floor(slot / (p.columns * 2));
     const bottom = (0.06 + floor * FLOOR + FLOOR * 0.22) * unit;
-    const high = FLOOR * 0.6 * unit;
-    const at = (t: number, rise: number): Point => [
-      from[0] + (to[0] - from[0]) * t,
-      from[1] + (to[1] - from[1]) * t - rise,
-    ];
-    fill(ctx, color, [
-      at(u, bottom),
-      at(u + w, bottom),
-      at(u + w, bottom + high),
-      at(u, bottom + high),
-    ]);
+    const x = from[0] + (to[0] - from[0]) * u;
+    const y = from[1] + (to[1] - from[1]) * u - bottom;
+    const dx = (to[0] - from[0]) * step * 0.65;
+    const dy = (to[1] - from[1]) * step * 0.65;
+    path.moveTo(x, y);
+    path.lineTo(x + dx, y + dy);
+    path.lineTo(x + dx, y + dy - high);
+    path.lineTo(x, y - high);
+    path.closePath();
   };
   // The walls catch the light first, so the windows stay crisp on top.
   const lights = new Map<string, number>();
@@ -189,6 +189,10 @@ function drawBuilding(
   for (let i = 0; i < shown; i++) {
     const { subject, lit } = p.building.windows[i];
     pane(p.slots[i], lit ? subjectColor(subject) : "#1f2539");
+  }
+  for (const [color, path] of panes) {
+    ctx.fillStyle = color;
+    ctx.fill(path);
   }
   if (p.building.spire && grown === 1) {
     const [x] = top.front;
@@ -238,6 +242,8 @@ function draw(
   edge: number,
   progress: number,
   selected: number | null,
+  // The progress already on the canvas: only what grew since is redrawn.
+  previous?: number,
 ) {
   const ratio = Math.min(3, window.devicePixelRatio || 1);
   const { width, height, unit, origin } = scene;
@@ -246,6 +252,39 @@ function draw(
     [canvas.width, canvas.height] = pixels;
   const ctx = canvas.getContext("2d")!;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const boxOf = (x: number, y: number, up: number) => {
+    const cx = origin[0] + ((x - y) * unit) / 2;
+    const cy = origin[1] + ((x + y) * unit) / 4;
+    return [
+      cx - unit * 1.2,
+      cy - (up + 1.2) * unit,
+      cx + unit * 1.2,
+      cy + unit * 0.8,
+    ];
+  };
+  const dirty =
+    previous === undefined
+      ? null
+      : scene.placed
+          .filter((p) => p.index < progress && p.index + 4 >= previous)
+          .map((p) => boxOf(p.x, p.y, lift(p)));
+  const visible = (x: number, y: number, up: number) => {
+    if (!dirty) return true;
+    const box = boxOf(x, y, up);
+    return dirty.some(
+      (d) => box[0] < d[2] && box[2] > d[0] && box[1] < d[3] && box[3] > d[1],
+    );
+  };
+  ctx.save();
+  if (dirty) {
+    // Whole device pixels, so the edges of the redrawn parts never show.
+    const snap = (n: number) => Math.round(n * ratio) / ratio;
+    ctx.beginPath();
+    for (const [x1, y1, x2, y2] of dirty)
+      ctx.rect(snap(x1), snap(y1), snap(x2) - snap(x1), snap(y2) - snap(y1));
+    ctx.clip();
+  }
+  const placed = scene.placed.filter((p) => visible(p.x, p.y, lift(p)));
   const sky = ctx.createLinearGradient(0, 0, 0, height);
   sky.addColorStop(0, "#111524");
   sky.addColorStop(1, "#1a2033");
@@ -264,19 +303,20 @@ function draw(
   };
   // The land fades out toward the edge.
   for (const cell of land) {
+    if (!visible(street(cell.x), street(cell.y), 0)) continue;
     const far = Math.hypot(cell.x, cell.y) - edge;
     ctx.globalAlpha = Math.max(0.08, 0.6 - far * 0.22);
     lot(cell, 0.44, "#20273b");
   }
   ctx.globalAlpha = 1;
-  for (const p of scene.placed) {
+  for (const p of placed) {
     const c = corners(scene, { ...p, half: 0.45 }, 0);
     fill(ctx, "#232a40", [c.left, c.front, c.right, c.back]);
   }
   const grownAt = (p: Placed) =>
     Math.max(0, Math.min(1, (progress - p.index) / 4));
   // Colored light spilling onto the streets.
-  for (const p of scene.placed) {
+  for (const p of placed) {
     const first = p.building.windows.find((w) => w.lit);
     const grown = grownAt(p);
     if (first && grown > 0)
@@ -293,12 +333,14 @@ function draw(
       );
   }
   const items = [
-    ...scene.placed.map((p) => ({ depth: p.x + p.y, p, park: null })),
-    ...parks.map((park) => ({
-      depth: street(park.x) + street(park.y),
-      p: null,
-      park,
-    })),
+    ...placed.map((p) => ({ depth: p.x + p.y, p, park: null })),
+    ...parks
+      .filter((park) => visible(street(park.x), street(park.y), 0))
+      .map((park) => ({
+        depth: street(park.x) + street(park.y),
+        p: null,
+        park,
+      })),
   ].sort((a, b) => a.depth - b.depth);
   for (const { p, park } of items) {
     if (p) {
@@ -325,6 +367,7 @@ function draw(
       }
     }
   }
+  ctx.restore();
 }
 
 function dayLabel(date: string) {
@@ -399,7 +442,7 @@ export default function StudyCity({
   useEffect(() => {
     if (!scene || !canvas.current) return;
     const el = canvas.current;
-    const paint = (progress: number) =>
+    const paint = (progress: number, previous?: number) =>
       draw(
         el,
         scene,
@@ -408,6 +451,7 @@ export default function StudyCity({
         city.edge,
         progress,
         selected < 0 ? null : selected,
+        previous,
       );
     if (!replaying) {
       paint(Infinity);
@@ -416,6 +460,7 @@ export default function StudyCity({
     const end = buildings.length + 4;
     const duration = Math.max(3000, Math.min(12000, buildings.length * 90));
     let started = 0;
+    let painted: number | undefined;
     let request = requestAnimationFrame(function step(now) {
       started ||= now;
       const progress = ((now - started) / duration) * end;
@@ -423,7 +468,8 @@ export default function StudyCity({
         setReplaying(false);
         return;
       }
-      paint(progress);
+      paint(progress, painted);
+      painted = progress;
       setReplayIndex(Math.min(buildings.length - 1, Math.floor(progress)));
       request = requestAnimationFrame(step);
     });
