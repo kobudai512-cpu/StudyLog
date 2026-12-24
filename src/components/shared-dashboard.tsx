@@ -20,7 +20,6 @@ import {
   SubjectList,
   WeeklyTrend,
 } from "./study-features";
-import StudyCity from "./study-city";
 import MaterialRanking from "./material-ranking";
 
 export default function SharedDashboard({
@@ -269,7 +268,6 @@ export default function SharedDashboard({
                 <p>No records match these filters this week.</p>
               )}
             </section>
-            <StudyCity records={sessions} subject={subject} today={today} />
             <StudyHeatmap
               records={records}
               subject={subject}

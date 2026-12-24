@@ -4,9 +4,9 @@
 @import "./styles/story.css";
 
 /* Winkle Study: a night sky, and light only where there was study.
-   The page takes its colors from the study city. One light, --accent, marks
-   the main action, the selection and the hours studied. Subjects keep their
-   own colors, on chart marks only. Spacing is in steps of 8px. */
+   One light, --accent, marks the main action, the selection and the hours
+   studied. Subjects keep their own colors, on chart marks only. Spacing is in
+   steps of 8px. */
 :root {
   color-scheme: dark;
   --bg: #0e1220;
@@ -762,38 +762,6 @@ summary:hover {
   color: var(--muted);
 }
 
-/* The city has no frame: its sky is the page. */
-.city-panel {
-  position: relative;
-}
-.city-panel .panel-heading {
-  position: absolute;
-  z-index: 1;
-  pointer-events: none;
-}
-.city-view {
-  height: 640px;
-  margin-inline: calc(50% - 50vw);
-}
-.city-view canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-  mask: linear-gradient(#000 80%, transparent);
-}
-.city-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 48px;
-  color: var(--muted);
-}
-.city-caption strong {
-  color: var(--ink);
-}
-
 /* Days are windows too: the longer the study, the brighter the light. */
 .heatmap-summary {
   display: flex;
@@ -1334,13 +1302,6 @@ footer {
   }
   .custom-range small {
     flex-basis: 100%;
-  }
-  .city-panel .panel-heading {
-    position: static;
-    margin: 0;
-  }
-  .city-view {
-    height: 360px;
   }
   .calendar-day {
     align-items: center;
