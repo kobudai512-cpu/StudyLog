@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -34,6 +34,7 @@ import {
   StudyHeatmap,
   WeeklyTrend,
 } from "./study-features";
+import StudyCity from "./study-city";
 import MaterialRanking from "./material-ranking";
 
 export default function SharedDashboard({
@@ -103,12 +104,16 @@ export default function SharedDashboard({
     updatedAt: "",
   }));
   // Individual sessions, for the charts that need materials or end times.
-  const sessions: StudyRecord[] = (data?.records || []).map((r, i) => ({
-    ...r,
-    id: `s${i}`,
-    notionUrl: "",
-    updatedAt: "",
-  }));
+  const sessions: StudyRecord[] = useMemo(
+    () =>
+      (data?.records || []).map((r, i) => ({
+        ...r,
+        id: `s${i}`,
+        notionUrl: "",
+        updatedAt: "",
+      })),
+    [data],
+  );
   const trend =
     data && today
       ? aggregate(
@@ -379,6 +384,7 @@ export default function SharedDashboard({
               range={{ start, end }}
               subject={subject}
             />
+            <StudyCity records={sessions} subject={subject} today={today} />
             <StudyHeatmap
               records={records}
               subject={subject}
