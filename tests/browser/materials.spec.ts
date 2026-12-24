@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openFilters, openForm } from "./open-form";
 test("教材でグラフを絞り込み、教材の順位を並べ替える", async ({
   page,
 }, info) => {
@@ -11,6 +12,7 @@ test("教材でグラフを絞り込み、教材の順位を並べ替える", as
     .getByRole("button", { name: "Previous week", exact: true })
     .click();
   const goal = await page.locator(".goal-result").innerText();
+  await openFilters(page);
   await page
     .getByLabel("Material", { exact: true })
     .selectOption("book:英語の単語帳（デモ）");
@@ -47,7 +49,7 @@ test("新しい教材名を記録に入力し、保存後の教材フィルタ�
   page,
 }) => {
   await page.goto("/demo");
-  await page.getByRole("button", { name: "Log study", exact: true }).click();
+  await openForm(page);
   const dialog = page.getByRole("dialog", { name: "Log study" });
   await dialog
     .getByLabel("What you studied", { exact: true })
@@ -66,6 +68,8 @@ test("新しい教材名を記録に入力し、保存後の教材フィルタ�
     .click();
   // Saving closes the form at once; nothing waits on a confirmation screen.
   await expect(dialog).not.toBeVisible();
+  await page.getByRole("tab", { name: "Report", exact: true }).click();
+  await openFilters(page);
   await page
     .getByLabel("Material", { exact: true })
     .selectOption("book:新しい教材（デモ）");
@@ -78,7 +82,7 @@ test("記録の教材はタップで一覧から選べ、キーボード入力�
   page,
 }) => {
   await page.goto("/demo");
-  await page.getByRole("button", { name: "Log study", exact: true }).click();
+  await openForm(page);
   const dialog = page.getByRole("dialog", { name: "Log study" });
   // Typing the title first leaves the phone's keyboard up.
   const title = dialog.getByLabel("What you studied", { exact: true });

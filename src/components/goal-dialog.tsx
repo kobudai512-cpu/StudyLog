@@ -193,7 +193,7 @@ export default function GoalDialog({
                 target="_blank"
                 rel="noreferrer"
               >
-                Open in Notion ↗
+                Open in Notion
               </a>
               <button
                 type="submit"

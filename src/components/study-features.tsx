@@ -5,21 +5,15 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
 } from "react";
+import { ChevronLeft, ChevronRight, ExternalLink, Flower2 } from "lucide-react";
 import {
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  Flower2,
-  Target,
-} from "lucide-react";
-import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -27,12 +21,14 @@ import {
 } from "recharts";
 import {
   addDays,
+  aggregate,
   minutesLabel,
   type StudyRecord,
   type StudyResponse,
 } from "@/lib/study";
 import {
   goalProgress,
+  heatmapLevel,
   hourlyStudy,
   monthCalendar,
   shiftMonth,
@@ -42,6 +38,8 @@ import {
 import { GOALS_URL } from "@/lib/goals";
 import GoalDialog from "./goal-dialog";
 import type { WeeklyStudyGoal } from "@/lib/study";
+
+type StudySummary = ReturnType<typeof aggregate>;
 
 const PosterDialog = dynamic(() => import("./poster-dialog"), { ssr: false });
 
@@ -65,15 +63,12 @@ export function WeeklyGoal({
     ? goalProgress(total, goal.targetMinutes)
     : null;
   return (
-    <section className="panel goal-panel" aria-label="Weekly goal">
-      <div className="panel-heading">
-        <div>
-          <h3>
-            <Target size={18} />
-            Weekly goal
-          </h3>
-          <p>Week of {weekStart} · all subjects</p>
-        </div>
+    <section className="goal-panel" aria-label="Weekly goal">
+      <div className="goal-heading">
+        <h3>
+          Weekly goal
+          {data.mode === "demo" && <small>Demo goal</small>}
+        </h3>
         <GoalDialog
           key={weekStart}
           mode={data.mode}
@@ -84,9 +79,6 @@ export function WeeklyGoal({
           }
           onSaved={onSaved}
         />
-        <span className="unit-tag">
-          {data.mode === "demo" ? "Demo goal" : "Synced with Notion"}
-        </span>
       </div>
       <div className="goal-body">
         {data.goalError ? (
@@ -98,49 +90,256 @@ export function WeeklyGoal({
         ) : issues.length ? (
           <p role="status">{issues.map((i) => i.reason).join(" ")}</p>
         ) : progress ? (
-          <div className="goal-result">
-            <div>
-              <strong>{progress.percent.toFixed(1)}%</strong>
-              <span>
-                {minutesLabel(total)} / {minutesLabel(goal!.targetMinutes!)}
-              </span>
-            </div>
-            <progress
-              aria-label="Weekly goal progress"
-              max={100}
-              value={Math.min(100, progress.percent)}
-            />
-            <p>
-              {progress.remaining > 0
-                ? `${minutesLabel(progress.remaining)} to go`
-                : "Goal reached this week!"}
-            </p>
-            {goal?.memo && <p>{goal.memo}</p>}
-          </div>
+          <GoalResult
+            total={total}
+            target={goal!.targetMinutes!}
+            memo={goal?.memo}
+          />
         ) : (
-          <p className="muted">
-            How much will you study this week? Set a goal in hours and minutes.
-          </p>
+          <p>Set how many hours you want to study this week.</p>
         )}
-        {data.stale && (
-          <p className="goal-message">
-            Showing the goal and progress from the last sync.
-          </p>
+        {data.stale && <p>Showing the goal and progress from the last sync.</p>}
+        {data.mode === "live" && (
+          <a
+            className="goal-link"
+            href={goal?.notionUrl || GOALS_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <ExternalLink size={16} />
+            Open in Notion
+          </a>
         )}
-        <div className="goal-actions">
-          {data.mode === "live" && (
-            <a
-              className="record-shortcut"
-              href={goal?.notionUrl || GOALS_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <ExternalLink size={15} />
-              Open in Notion
-            </a>
-          )}
-        </div>
       </div>
+    </section>
+  );
+}
+
+// More panes than this would be slivers on a phone.
+const MAX_PANES = 48;
+
+export function GoalResult({
+  total,
+  target,
+  memo,
+}: {
+  total: number;
+  target: number;
+  memo?: string;
+}) {
+  const progress = goalProgress(total, target);
+  if (!progress) return null;
+  return (
+    <div className="goal-result">
+      <progress
+        aria-label="Weekly goal progress"
+        className={target <= MAX_PANES * 60 ? "panes" : undefined}
+        style={{ "--hour": `${(60 / target) * 100}%` } as CSSProperties}
+        max={100}
+        value={Math.min(100, progress.percent)}
+      />
+      <div>
+        <span className="goal-left">
+          {progress.remaining > 0
+            ? `${minutesLabel(progress.remaining)} to go`
+            : "Goal reached"}
+        </span>
+        <span>
+          {progress.percent.toFixed(1)}% of {minutesLabel(target)}
+        </span>
+      </div>
+      {memo && <p className="shared-memo">{memo}</p>}
+    </div>
+  );
+}
+
+// Grid lines on whole hours.
+function hourTicks(max: number) {
+  const step = [15, 30, 60, 120, 240, 600].find((s) => max / s <= 4) ?? 1200;
+  return Array.from({ length: Math.ceil(max / step) + 1 }, (_, i) => i * step);
+}
+const hourTick = (minutes: number) =>
+  minutes % 60 ? `${minutes}m` : `${minutes / 60}h`;
+
+// A name with its total underneath, so a short chart needs no scale.
+function TotalTick({
+  x,
+  y,
+  index = 0,
+  rows,
+}: {
+  x?: number | string;
+  y?: number | string;
+  index?: number;
+  rows: { label: string; value: string; now?: boolean }[];
+}) {
+  const row = rows[index];
+  if (!row) return null;
+  return (
+    <g
+      className="total-tick"
+      transform={`translate(${x},${y})`}
+      textAnchor="middle"
+    >
+      <text dy={16}>{row.label}</text>
+      <text dy={36} className={`tick-value${row.now ? " is-now" : ""}`}>
+        {row.value}
+      </text>
+    </g>
+  );
+}
+const weekday = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+export function DailyChart({ summary }: { summary: StudySummary }) {
+  const { daily, breakdown } = summary;
+  const short = daily.length <= 7;
+  const ticks = hourTicks(Math.max(...daily.map((d) => d.total), 60));
+  return (
+    <section className="panel daily-panel" aria-label="Daily study time">
+      <div className="panel-heading">
+        <h2>Daily study time</h2>
+      </div>
+      <div className="chart-container">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <BarChart
+            data={daily}
+            margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
+            barCategoryGap={short ? "16%" : "24%"}
+            accessibilityLayer
+          >
+            {!short && (
+              <CartesianGrid vertical={false} stroke="var(--border)" />
+            )}
+            {short ? (
+              <XAxis
+                dataKey="date"
+                interval={0}
+                height={48}
+                tickLine={false}
+                axisLine={{ stroke: "var(--line)" }}
+                tick={
+                  <TotalTick
+                    rows={daily.map((d) => ({
+                      label: weekday.format(new Date(`${d.date}T00:00:00Z`)),
+                      value: d.recorded ? minutesLabel(d.total) : "–",
+                    }))}
+                  />
+                }
+              />
+            ) : (
+              <XAxis
+                dataKey="label"
+                tickLine={false}
+                axisLine={{ stroke: "var(--line)" }}
+                minTickGap={24}
+              />
+            )}
+            <YAxis
+              hide={short}
+              width={40}
+              tickLine={false}
+              axisLine={false}
+              ticks={ticks}
+              domain={[0, short ? "dataMax" : ticks[ticks.length - 1]]}
+              tickFormatter={hourTick}
+            />
+            <Tooltip
+              cursor={{ fill: "var(--surface)" }}
+              formatter={(value) => minutesLabel(Number(value))}
+            />
+            {breakdown.map((s) => (
+              <Bar
+                key={s.name}
+                dataKey={s.name}
+                stackId="study"
+                isAnimationActive={false}
+                fill={s.color}
+                stroke="var(--bg)"
+                strokeWidth={2}
+                radius={4}
+                maxBarSize={96}
+              />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      {breakdown.length > 1 && (
+        <div className="chart-legend">
+          {breakdown.map((s) => (
+            <span key={s.name}>
+              <i style={{ background: s.color }} />
+              {s.name}
+            </span>
+          ))}
+        </div>
+      )}
+      <details className="data-details">
+        <summary>Show daily numbers</summary>
+        <div className="table-scroll">
+          <table>
+            <caption className="sr-only">Daily study time (minutes)</caption>
+            <thead>
+              <tr>
+                <th>Date</th>
+                {breakdown.map((s) => (
+                  <th key={s.name}>{s.name}</th>
+                ))}
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {daily.map((d) => (
+                <tr key={d.date}>
+                  <td>{d.date}</td>
+                  {breakdown.map((s) => (
+                    <td key={s.name}>
+                      {d.recorded
+                        ? String((d as Record<string, unknown>)[s.name] ?? 0)
+                        : "–"}
+                    </td>
+                  ))}
+                  <td>{d.recorded ? `${d.total} min` : "No record"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  );
+}
+
+export function SubjectList({ summary }: { summary: StudySummary }) {
+  const most = Math.max(1, ...summary.breakdown.map((s) => s.minutes));
+  return (
+    <section className="panel subject-panel" aria-label="By subject">
+      <div className="panel-heading">
+        <h2>By subject</h2>
+      </div>
+      <ul className="subject-list">
+        {summary.breakdown.map((s) => (
+          <li key={s.name}>
+            <span>{s.name}</span>
+            <strong>{minutesLabel(s.minutes)}</strong>
+            <small>{s.share.toFixed(1)}%</small>
+            <div className="share-track" aria-hidden>
+              <span
+                style={{
+                  width: `${(s.minutes / most) * 100}%`,
+                  background: s.color,
+                }}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {summary.breakdown.length === 0 && (
+        <p className="muted">No records to break down.</p>
+      )}
     </section>
   );
 }
@@ -179,8 +378,7 @@ export function StudyCalendar({
     >
       <div className="panel-heading">
         <div>
-          <h3>Calendar</h3>
-          <p>Pick a day to see its hours and records</p>
+          <h2>Calendar</h2>
         </div>
         {posterRecords && (
           <button
@@ -212,12 +410,14 @@ export function StudyCalendar({
         >
           <ChevronRight size={18} />
         </button>
-        <button
-          className="calendar-current"
-          onClick={() => onMonth(today.slice(0, 7))}
-        >
-          Current month
-        </button>
+        {month !== today.slice(0, 7) && (
+          <button
+            className="calendar-current"
+            onClick={() => onMonth(today.slice(0, 7))}
+          >
+            Current month
+          </button>
+        )}
       </div>
       <div className="calendar-grid">
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
@@ -231,25 +431,20 @@ export function StudyCalendar({
             disabled={!day.inMonth}
             aria-label={`${day.date} ${day.recorded ? minutesLabel(day.total) : day.date > today ? "upcoming" : "no record"}`}
             aria-pressed={selectedDate === day.date}
+            data-level={day.recorded ? heatmapLevel(day.total) || 1 : 0}
             className={`calendar-day ${day.recorded ? "has-record" : ""} ${day.date === today ? "is-today" : ""}`}
             onClick={() => onDay(day.date)}
           >
             <span>{Number(day.date.slice(8))}</span>
             <small>
-              {!day.inMonth
-                ? ""
-                : day.recorded
-                  ? `${Number(day.total.toFixed(1))} min`
-                  : day.date > today
-                    ? "—"
-                    : "—"}
+              {day.inMonth && day.recorded ? minutesLabel(day.total) : ""}
             </small>
           </button>
         ))}
       </div>
       <p className="calendar-note">
-        {subject === "all" ? "All subjects" : subject} · A day without a record
-        doesn&apos;t mean you didn&apos;t study.
+        Pick a day to see it hour by hour. A dark day only means nothing was
+        logged.
       </p>
       {posterRecords && posterOpen && (
         <PosterDialog
@@ -280,37 +475,35 @@ export function HourlyChart({
     <section className="panel daily-panel" aria-label="Study time by hour">
       <div className="panel-heading">
         <div>
-          <h3>Study time by hour</h3>
-          <p>{date} · per hour</p>
+          <h2>Study time by hour</h2>
+          <p>{date}</p>
         </div>
-        <span className="unit-tag">minutes</span>
       </div>
       <div className="chart-container">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <BarChart
             data={result.hours}
-            margin={{ top: 15, right: 6, bottom: 0, left: -24 }}
+            margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
             accessibilityLayer
           >
-            <CartesianGrid
-              vertical={false}
-              stroke="var(--border)"
-              strokeDasharray="2 6"
-            />
+            <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis
               dataKey="label"
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "var(--muted)", fontSize: 11 }}
               minTickGap={18}
             />
             <YAxis
+              width={40}
+              ticks={[0, 15, 30, 45, 60]}
+              domain={[0, 60]}
+              tickFormatter={hourTick}
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "var(--muted)", fontSize: 11 }}
             />
             <Tooltip
-              formatter={(value) => `${Number(Number(value).toFixed(1))} min`}
+              cursor={{ fill: "var(--surface)" }}
+              formatter={(value) => minutesLabel(Number(value))}
             />
             {result.subjects.map((s) => (
               <Bar
@@ -319,9 +512,9 @@ export function HourlyChart({
                 name={s.name}
                 stackId="study"
                 fill={s.color}
-                stroke="var(--surface)"
+                stroke="var(--bg)"
                 strokeWidth={2}
-                radius={5}
+                radius={4}
                 isAnimationActive={false}
                 maxBarSize={22}
               />
@@ -451,7 +644,7 @@ export function StudyHeatmap({
     >
       <div className="panel-heading">
         <div>
-          <h3>Study heatmap</h3>
+          <h2>Study heatmap</h2>
           <p>Last 12 months · {subject === "all" ? "All subjects" : subject}</p>
         </div>
       </div>
@@ -463,7 +656,7 @@ export function StudyHeatmap({
           <strong>{map.recordedDays}</strong> days studied
         </span>
         <span>
-          <strong>{map.streak}</strong> day streak
+          <strong>{map.streak}</strong> days in a row
         </span>
       </div>
       <div className="heatmap-scroll" ref={scroller}>
@@ -550,78 +743,59 @@ export function WeeklyTrend({
   return (
     <section id="weekly" tabIndex={-1} className="panel weekly-panel">
       <div className="panel-heading">
-        <div>
-          <h3>Weekly trend</h3>
-          <p>Last 8 weeks · this week so far</p>
-        </div>
-        <span className="unit-tag">minutes</span>
+        <h2>Weekly trend</h2>
       </div>
       <div className="weekly-chart">
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <AreaChart
+          <BarChart
             data={trend}
-            margin={{
-              top: 12,
-              right: 14,
-              left: -24,
-              bottom: 0,
-            }}
+            margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
+            barCategoryGap="16%"
             accessibilityLayer
           >
-            <defs>
-              <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="0%"
-                  stopColor="var(--accent)"
-                  stopOpacity={0.75}
-                />
-                <stop
-                  offset="100%"
-                  stopColor="var(--slate)"
-                  stopOpacity={0.05}
-                />
-              </linearGradient>
-            </defs>
-            <CartesianGrid
-              vertical={false}
-              stroke="var(--border)"
-              strokeDasharray="2 6"
-            />
             <XAxis
               dataKey="date"
-              tickFormatter={(v) => String(v).slice(5).replace("-", "/")}
+              interval={0}
+              height={48}
               tickLine={false}
-              axisLine={false}
-              tick={{ fill: "var(--muted)", fontSize: 11 }}
+              axisLine={{ stroke: "var(--line)" }}
+              tick={
+                <TotalTick
+                  rows={trend.map((w, i) => ({
+                    label: `${Number(w.date.slice(5, 7))}/${Number(w.date.slice(8))}`,
+                    value: `${(w.minutes / 60).toFixed(1)}h`,
+                    now: i === trend.length - 1,
+                  }))}
+                />
+              }
             />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: "var(--muted)", fontSize: 11 }}
-            />
+            <YAxis hide domain={[0, "dataMax"]} />
             <Tooltip
-              formatter={(value) => `${value} min`}
+              cursor={{ fill: "var(--surface)" }}
+              formatter={(value) => minutesLabel(Number(value))}
               labelFormatter={(label) => `Week of ${label}`}
             />
-            <Area
-              type="monotone"
-              isAnimationActive={false}
+            <Bar
               dataKey="minutes"
               name="Study time"
-              stroke="var(--accent)"
-              strokeWidth={2.5}
-              fill="url(#trend-fill)"
-              dot={false}
-              activeDot={{
-                r: 5,
-                fill: "var(--accent)",
-                strokeWidth: 3,
-                stroke: "var(--surface)",
-              }}
-            />
-          </AreaChart>
+              isAnimationActive={false}
+              radius={[4, 4, 0, 0]}
+            >
+              {trend.map((w, i) => (
+                <Cell
+                  key={w.date}
+                  fill={
+                    i === trend.length - 1 ? "var(--accent)" : "var(--slate)"
+                  }
+                />
+              ))}
+            </Bar>
+          </BarChart>
         </ResponsiveContainer>
       </div>
+      <p className="calendar-note">
+        Weeks start on Monday. This week is still in progress.
+      </p>
       <details className="data-details">
         <summary>Show weekly numbers</summary>
         <table>

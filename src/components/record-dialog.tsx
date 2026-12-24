@@ -6,14 +6,17 @@ import {
   useState,
   type Ref,
 } from "react";
-import { ChevronDown, ExternalLink, Plus, X } from "lucide-react";
-import DurationInput from "./duration-input";
+import { ExternalLink, X } from "lucide-react";
+import RecordFields, {
+  EMPTY_FORM,
+  formMinutes,
+  type RecordForm,
+} from "./record-fields";
 import TimerButton from "./timer-button";
 import { enqueueRecord } from "./use-record-outbox";
 import {
   clearTimer,
   resumeTimer,
-  startTimer,
   stopTimer,
   useStudyTimer,
 } from "./use-study-timer";
@@ -54,28 +57,20 @@ export type RecordDialogHandle = {
   openFromTimer: () => void;
 };
 
-export function RecordActions({
+// Only there while a timer runs or its time is not saved yet.
+export function ActiveTimer({
   mode,
-  onOpen,
   onStop,
 }: {
   mode: "live" | "demo";
-  onOpen: () => void;
   onStop: () => void;
 }) {
   const timer = useStudyTimer(mode);
+  if (!timer) return null;
   return (
-    <>
-      <TimerButton
-        timer={timer}
-        onStart={() => startTimer(mode)}
-        onStop={onStop}
-      />
-      <button type="button" className="record-shortcut" onClick={onOpen}>
-        <Plus size={16} />
-        Log study
-      </button>
-    </>
+    <div className="page-actions">
+      <TimerButton timer={timer} onStop={onStop} />
+    </div>
   );
 }
 
@@ -93,17 +88,12 @@ export default function RecordDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const titleInput = useRef<HTMLInputElement>(null);
   const [options, setOptions] = useState<RecordOptions | null>(null);
-  const [title, setTitle] = useState("");
-  const [material, setMaterial] = useState("");
+  const [form, setForm] = useState(EMPTY_FORM);
+  const change = (next: Partial<RecordForm>) =>
+    setForm((current) => ({ ...current, ...next }));
   // Most records reuse a material, so the list comes first and typing a
   // new name is a separate step: tapping the field never pops the keyboard.
   const [typingMaterial, setTypingMaterial] = useState(false);
-  const [subject, setSubject] = useState("");
-  const [endedAt, setEndedAt] = useState("");
-  const [hours, setHours] = useState("");
-  const [minutes, setMinutes] = useState("");
-  const duration = Number(hours) * 60 + Number(minutes);
-  const [unit, setUnit] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   // Set while the form holds a stopped timer's time.
@@ -125,18 +115,21 @@ export default function RecordDialog({
       titleInput.current?.focus();
     if (stopped) {
       const fields = timerFields(stopped.startedAt, stopped.stoppedAt);
-      setEndedAt(fields.endedAt);
-      setHours(fields.hours);
-      setMinutes(fields.minutes);
+      change({
+        endedAt: fields.endedAt,
+        hours: fields.hours,
+        minutes: fields.minutes,
+      });
       setTimed(fields.tooLong ? "too-long" : "filled");
     } else {
-      setEndedAt(tokyoDateTimeInput());
+      change({ endedAt: tokyoDateTimeInput() });
       // A time left by the timer does not belong to a hand-written record.
       if (timed) clearTimed();
     }
-    if (preset) {
-      if (preset.subject !== undefined) setSubject(preset.subject);
-      setMaterial(preset.material);
+    const study = stopped ?? preset;
+    if (study?.material !== undefined) {
+      if (study.subject !== undefined) change({ subject: study.subject });
+      change({ material: study.material });
       setTypingMaterial(false);
     }
     setError("");
@@ -159,17 +152,13 @@ export default function RecordDialog({
     }
   }
   function clearTimed() {
-    setHours("");
-    setMinutes("");
+    change({ hours: "", minutes: "" });
     setTimed(null);
   }
   function reset() {
     setTimed(null);
-    setTitle("");
-    setHours("");
-    setMinutes("");
-    setUnit("");
-    setMaterial("");
+    // The next record is often of the same subject.
+    change({ ...EMPTY_FORM, subject: form.subject });
     setTypingMaterial(false);
   }
   return (
@@ -202,12 +191,12 @@ export default function RecordDialog({
           let input;
           try {
             input = parseRecordInput({
-              title,
-              subject,
-              material: options.hasMaterial ? material : "",
-              endedAt: `${endedAt}+09:00`,
-              durationMinutes: Number(duration),
-              unit: options.hasUnit ? unit : "",
+              title: form.title,
+              subject: form.subject,
+              material: options.hasMaterial ? form.material : "",
+              endedAt: `${form.endedAt}+09:00`,
+              durationMinutes: formMinutes(form),
+              unit: options.hasUnit ? form.unit : "",
             });
           } catch (e) {
             setError((e as Error).message);
@@ -276,72 +265,14 @@ export default function RecordDialog({
           </p>
         )}
         <fieldset disabled={loading || !options}>
-          <input
-            ref={titleInput}
-            className="log-title"
-            aria-label="What you studied"
-            required
-            maxLength={160}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="What did you study?"
+          <RecordFields
+            titleRef={titleInput}
+            options={options}
+            form={form}
+            onChange={change}
+            typingMaterial={typingMaterial}
+            onTypingMaterial={setTypingMaterial}
           />
-          <div className="log-rows">
-            <label className="log-row">
-              <span>Subject</span>
-              <select
-                aria-label="Subject"
-                required
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-              >
-                <option value="">Choose</option>
-                {options?.subjects.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-              <ChevronDown size={16} aria-hidden />
-            </label>
-            {options?.hasMaterial && (
-              <MaterialPicker
-                materials={options.materials ?? []}
-                value={material}
-                typing={typingMaterial}
-                onChange={setMaterial}
-                onTyping={setTypingMaterial}
-              />
-            )}
-            <DurationInput
-              label="Time studied"
-              hours={hours}
-              minutes={minutes}
-              onHours={setHours}
-              onMinutes={setMinutes}
-              maxHours={24}
-            />
-            <label className="log-row">
-              <span>Finished at</span>
-              <input
-                type="datetime-local"
-                required
-                value={endedAt}
-                min="2000-01-01T00:00"
-                onChange={(e) => setEndedAt(e.target.value)}
-              />
-            </label>
-            {options?.hasUnit && (
-              <label className="log-row">
-                <span>Unit</span>
-                <input
-                  aria-label="Unit (optional)"
-                  maxLength={200}
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                  placeholder="Optional"
-                />
-              </label>
-            )}
-          </div>
         </fieldset>
 
         {error && (
@@ -363,120 +294,5 @@ export default function RecordDialog({
         </div>
       </form>
     </dialog>
-  );
-}
-
-// Tapping the material field must never raise the keyboard, so the list
-// is a button-driven panel rather than a form control: opening it blurs
-// whatever text field had focus, which closes the phone's keyboard.
-function MaterialPicker({
-  materials,
-  value,
-  typing,
-  onChange,
-  onTyping,
-}: {
-  materials: string[];
-  value: string;
-  typing: boolean;
-  onChange: (value: string) => void;
-  onTyping: (typing: boolean) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (open) list.current?.scrollIntoView({ block: "nearest" });
-  }, [open]);
-  if (typing || materials.length === 0)
-    return (
-      <div className="log-row">
-        <span>Material</span>
-        <input
-          aria-label="Material (optional)"
-          autoFocus={materials.length > 0}
-          maxLength={100}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={materials.length > 0 ? "New material" : "Optional"}
-        />
-        {materials.length > 0 && (
-          <button
-            type="button"
-            className="material-switch"
-            aria-label="Choose from list"
-            onClick={() => {
-              onChange("");
-              onTyping(false);
-            }}
-          >
-            <ChevronDown size={16} aria-hidden />
-          </button>
-        )}
-      </div>
-    );
-  const pick = (next: string) => {
-    onChange(next);
-    setOpen(false);
-  };
-  return (
-    <>
-      <button
-        type="button"
-        className="log-row material-trigger"
-        aria-label="Material (optional)"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        data-value={value}
-        onClick={() => {
-          (document.activeElement as HTMLElement | null)?.blur();
-          setOpen((v) => !v);
-        }}
-      >
-        <span>Material</span>
-        <span className={value ? "material-value" : "material-value empty"}>
-          {value || "Optional"}
-        </span>
-        <ChevronDown size={16} aria-hidden />
-      </button>
-      {open && (
-        <div
-          ref={list}
-          className="material-list"
-          role="listbox"
-          aria-label="Materials"
-        >
-          <button
-            type="button"
-            role="option"
-            aria-selected={value === ""}
-            onClick={() => pick("")}
-          >
-            No material
-          </button>
-          {materials.map((name) => (
-            <button
-              type="button"
-              role="option"
-              key={name}
-              aria-selected={value === name}
-              onClick={() => pick(name)}
-            >
-              {name}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="material-new"
-            onClick={() => {
-              setOpen(false);
-              onChange("");
-              onTyping(true);
-            }}
-          >
-            + New material…
-          </button>
-        </div>
-      )}
-    </>
   );
 }

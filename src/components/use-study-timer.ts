@@ -46,15 +46,18 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function startTimer(mode: Mode) {
-  commit(mode, { startedAt: Date.now() });
+export function startTimer(
+  mode: Mode,
+  study: { subject: string; material: string },
+) {
+  commit(mode, { startedAt: Date.now(), ...study });
 }
 // Returns the stopped timer; stopping twice keeps the first stop time.
 export function stopTimer(mode: Mode) {
   const timer = snapshot(mode);
   if (!timer) return null;
   const stopped = {
-    startedAt: timer.startedAt,
+    ...timer,
     stoppedAt: timer.stoppedAt ?? Date.now(),
   };
   commit(mode, stopped);
@@ -62,7 +65,7 @@ export function stopTimer(mode: Mode) {
 }
 export function resumeTimer(mode: Mode) {
   const timer = snapshot(mode);
-  if (timer) commit(mode, { startedAt: timer.startedAt });
+  if (timer) commit(mode, { ...timer, stoppedAt: undefined });
 }
 export function clearTimer(mode: Mode) {
   commit(mode, null);

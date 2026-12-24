@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openForm } from "./open-form";
 
 test("ジャンプナビと記録一覧を省き、レポートを表示する", async ({ page }) => {
   await page.goto("/demo");
@@ -20,7 +21,7 @@ test("狭い画面でも主要な操作が画面内に収まる", async ({ page 
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.getByRole("button", { name: "Log study", exact: true }).click();
+  await openForm(page);
   const dialog = page.getByRole("dialog", { name: "Log study" });
   await expect(dialog).toBeVisible();
   const box = await dialog.boundingBox();
@@ -28,18 +29,30 @@ test("狭い画面でも主要な操作が画面内に収まる", async ({ page 
   expect(box!.x + box!.width).toBeLessThanOrEqual(320);
   await page.keyboard.press("Escape");
   await expect(
-    page.getByRole("button", { name: "Log study", exact: true }),
+    page.getByRole("button", { name: "Log without a material" }),
   ).toBeFocused();
 });
 
-test("メインのカードに今日・今週・今月の合計が並ぶ", async ({ page }) => {
+test("期間ボタンに今日・今週・今月の合計が並ぶ", async ({ page }) => {
   await page.goto("/demo");
-  const totals = page.locator(".stat-card.featured .quick-totals");
-  for (const label of ["Today", "Week", "Month"])
+  const filters = page.getByRole("region", { name: "Filters" });
+  for (const name of ["Today", "This week", "This month"])
     await expect(
-      totals
-        .locator("div")
-        .filter({ has: page.getByText(label, { exact: true }) }),
-    ).toContainText(/\d+h \d+(\.\d)?m/);
+      filters.getByRole("button", { name, exact: true }),
+    ).toHaveAccessibleDescription(/^\d+h \d+(\.\d)?m$/);
+  // The headline is the total of the selected period.
+  const total = await filters
+    .getByRole("button", { name: "This month", exact: true })
+    .locator("span")
+    .last()
+    .innerText();
+  await filters
+    .getByRole("button", { name: "This month", exact: true })
+    .click();
+  await expect
+    .poll(async () =>
+      (await page.locator(".hero-total").innerText()).replace(/\s/g, ""),
+    )
+    .toBe(total.replace(/\s/g, ""));
   await expect(page.getByRole("link", { name: "Totals" })).toHaveCount(0);
 });

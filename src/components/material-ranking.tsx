@@ -1,8 +1,9 @@
 "use client";
 import { useMemo, useState } from "react";
-import { BookOpen } from "lucide-react";
 import { materialRanking, type MaterialSort } from "@/lib/materials";
 import { minutesLabel, type StudyRecord, type Range } from "@/lib/study";
+// Enough to see where the time goes; the rest opens on request.
+const TOP = 3;
 export default function MaterialRanking({
   records,
   range,
@@ -15,6 +16,7 @@ export default function MaterialRanking({
   onSelect?: (value: string) => void;
 }) {
   const [sort, setSort] = useState<MaterialSort>("time-desc");
+  const [all, setAll] = useState(false);
   const rows = useMemo(
     () => materialRanking(records, range, subject, sort),
     // range is a fresh object each render; its dates are what matter.
@@ -30,14 +32,7 @@ export default function MaterialRanking({
     >
       <div className="panel-heading">
         <div>
-          <h3>
-            <BookOpen size={18} />
-            By material
-          </h3>
-          <p>
-            {range.start} – {range.end} ·{" "}
-            {subject === "all" ? "All subjects" : subject}
-          </p>
+          <h2>By material</h2>
         </div>
         <label>
           Sort
@@ -56,7 +51,7 @@ export default function MaterialRanking({
         </label>
       </div>
       <div className="table-scroll">
-        <table className="material-table">
+        <table className="material-table" role="table">
           <caption className="sr-only">Materials ranking</caption>
           <thead>
             <tr>
@@ -70,10 +65,10 @@ export default function MaterialRanking({
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, i) => (
-              <tr key={r.name}>
-                <td>{i + 1}</td>
-                <td>
+            {(all ? rows : rows.slice(0, TOP)).map((r, i) => (
+              <tr key={r.name} role="row">
+                <td role="cell">{i + 1}</td>
+                <td role="cell">
                   {onSelect ? (
                     <button
                       onClick={() =>
@@ -88,30 +83,41 @@ export default function MaterialRanking({
                       {r.name || "No material"}
                     </span>
                   )}
-                  <div className="material-share-track">
-                    <span style={{ width: `${r.share}%` }} />
-                  </div>
-                  <small>{r.share.toFixed(1)}%</small>
                 </td>
-                <td>{minutesLabel(r.minutes)}</td>
-                <td>{r.count}</td>
-                <td>{r.days}</td>
-                <td>{minutesLabel(r.count ? r.minutes / r.count : 0)}</td>
-                <td>{r.lastDate}</td>
+                <td role="cell">
+                  {minutesLabel(r.minutes)} <small>{r.share.toFixed(1)}%</small>
+                </td>
+                <td role="cell">
+                  {r.count}
+                  <span className="unit"> sessions</span>
+                </td>
+                <td role="cell">
+                  {r.days}
+                  <span className="unit"> days</span>
+                </td>
+                <td role="cell">
+                  {minutesLabel(r.count ? r.minutes / r.count : 0)}
+                  <span className="unit"> each</span>
+                </td>
+                <td role="cell">{r.lastDate}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {rows.length > TOP && (
+        <button
+          type="button"
+          className="refresh-button show-all"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+        >
+          {all ? `Show top ${TOP}` : `Show all ${rows.length}`}
+        </button>
+      )}
       {!rows.length && (
         <p className="empty-records">No records in this period yet.</p>
       )}
-      <p className="material-note">
-        {onSelect
-          ? "Tap a material to filter the charts and calendar by it. "
-          : ""}
-        Ranks follow the selected period and subject.
-      </p>
     </section>
   );
 }

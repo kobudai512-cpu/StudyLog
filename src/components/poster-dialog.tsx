@@ -169,7 +169,7 @@ export default function PosterDialog({
       <p className="poster-note">
         One flower a day, one petal for every 15 minutes, one leaf per record
       </p>
-      <div className="period-tabs poster-formats">
+      <div className="segmented poster-formats">
         {(["poster", "wallpaper"] as const).map((value) => (
           <button
             key={value}

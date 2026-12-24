@@ -40,7 +40,7 @@ export type StudyResponse = Snapshot & {
 export type Period = "today" | "week" | "month" | "custom";
 export type Range = { start: string; end: string };
 
-// Soft pastels that sit on the navy background next to the sand accent.
+// Soft pastels that sit on the night background next to the lamp-yellow accent.
 export const SUBJECT_COLORS: Record<string, string> = {
   数学: "#8fb3e6",
   英語: "#b9a2e6",
@@ -133,6 +133,20 @@ export function periodRange(
 }
 export const minutesLabel = (n: number) =>
   `${Math.floor(n / 60)}h ${Number((n % 60).toFixed(1))}m`;
+const RANGE_LABEL = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+// "21–24 Dec 2026", or one date when the range is a single day.
+export const rangeLabel = ({ start, end }: Range) =>
+  start && end
+    ? RANGE_LABEL.formatRange(
+        new Date(`${start}T00:00:00Z`),
+        new Date(`${end}T00:00:00Z`),
+      )
+    : "";
 export function uniqueRecords(records: StudyRecord[]) {
   const map = new Map<string, StudyRecord>();
   for (const r of records)

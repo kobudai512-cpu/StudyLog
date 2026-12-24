@@ -7,6 +7,7 @@ import {
 } from "./notion-schema";
 import type { Bindings } from "./notion-schema";
 import { configuredStore } from "./store";
+import type { RecordEdit } from "./record-edit";
 import {
   RecordError,
   type RecordInput,
@@ -129,4 +130,69 @@ export async function createNotionRecord(
       true,
     );
   return { id: page.id, notionUrl: page.url };
+}
+
+const samePage = (a: string, b: string) =>
+  a.replaceAll("-", "").toLowerCase() === b.replaceAll("-", "").toLowerCase();
+
+// Changes one existing Study Log page, and only the given fields of it.
+export async function updateNotionRecord(
+  { id, updatedAt, changes }: RecordEdit,
+  schema: RecordSchema,
+): Promise<{ updatedAt: string }> {
+  const b = schema.bindings;
+  const notion = client();
+  const page = await notion.pages.retrieve({ page_id: id });
+  if (
+    !("last_edited_time" in page) ||
+    page.parent.type !== "data_source_id" ||
+    !samePage(
+      page.parent.data_source_id,
+      process.env.NOTION_DATA_SOURCE_ID || SOURCE_ID,
+    )
+  )
+    throw new RecordError("Study Logの記録ではないため、変更できません。", 403);
+  if (page.in_trash)
+    throw new RecordError("この記録はNotionで削除されています。", 409);
+  if (Date.parse(page.last_edited_time) !== Date.parse(updatedAt))
+    throw new RecordError(
+      "Notionで先に変更されています。更新してからもう一度直してください。",
+      409,
+    );
+  const text = (content: string) => (content ? [{ text: { content } }] : []);
+  const saved = await notion.pages.update({
+    page_id: id,
+    properties: {
+      ...(changes.title !== undefined
+        ? { [b.title]: { title: text(changes.title) } }
+        : {}),
+      ...(changes.subject !== undefined
+        ? {
+            [b.subject]: { select: { id: schema.subjectIds[changes.subject] } },
+          }
+        : {}),
+      ...(changes.endedAt !== undefined
+        ? { [b.date]: { date: { start: changes.endedAt } } }
+        : {}),
+      ...(changes.durationMinutes !== undefined
+        ? { [b.duration]: { number: changes.durationMinutes } }
+        : {}),
+      ...(changes.material !== undefined && b.material
+        ? {
+            [b.material]: {
+              select: changes.material ? { name: changes.material } : null,
+            },
+          }
+        : {}),
+      ...(changes.unit !== undefined && b.unit
+        ? { [b.unit]: { rich_text: text(changes.unit) } }
+        : {}),
+    },
+  });
+  return {
+    updatedAt:
+      "last_edited_time" in saved
+        ? saved.last_edited_time
+        : new Date().toISOString(),
+  };
 }
