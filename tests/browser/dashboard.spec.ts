@@ -19,7 +19,7 @@ test("Notion目標の表示・週移動・カレンダーから1日と時間帯�
     .getByRole("button", { name: "Previous week", exact: true })
     .click();
   await expect(
-    page.getByText("Selected week · Study time", { exact: true }),
+    page.getByRole("heading", { name: "Selected week", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".goal-result")).not.toHaveText(goalText, {
     useInnerText: true,

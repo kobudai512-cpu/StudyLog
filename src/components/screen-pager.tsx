@@ -13,10 +13,13 @@ type Screen = (typeof SCREENS)[number]["id"];
 // handles the swipe. Which one is current lives here rather than in the
 // dashboard, so switching never re-renders the charts.
 export default function ScreenPager({
+  actions,
   report,
   log,
   timeline,
 }: {
+  // Shown above every screen, so the timer is always in view.
+  actions: ReactNode;
   report: ReactNode;
   log: ReactNode;
   timeline: ReactNode;
@@ -30,6 +33,7 @@ export default function ScreenPager({
   }
   return (
     <>
+      <header className="app-bar">{actions}</header>
       <div
         ref={strip}
         className="screen-strip"

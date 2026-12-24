@@ -1,37 +1,23 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  Eye,
-  Leaf,
-  RefreshCw,
-  Target,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import {
   addDays,
   aggregate,
   minutesLabel,
   monday,
-  subjectColor,
+  rangeLabel,
   tokyoDate,
   type StudyRecord,
 } from "@/lib/study";
 import type { SharedStudy } from "@/lib/shared-study";
 import {
+  DailyChart,
+  GoalResult,
   HourlyChart,
   StudyCalendar,
   StudyHeatmap,
+  SubjectList,
   WeeklyTrend,
 } from "./study-features";
 import StudyCity from "./study-city";
@@ -139,25 +125,18 @@ export default function SharedDashboard({
       r.date <= end &&
       (subject === "all" || r.subject === subject),
   );
-  const percent = target && allWeek ? (allWeek.total / target) * 100 : null;
   return (
     <div className="shared-shell">
-      <header className="shared-header">
-        <span className="shared-badge">
-          <Eye size={15} />
-          Read-only
-        </span>
-      </header>
       <main>
-        <h1>Study report</h1>
-        <div className="shared-notice">
-          <Leaf size={18} />
-          <span>
-            {sample
-              ? "Demo share page. This is not real study data."
-              : "This study log is read-only."}
-          </span>
+        <div className="shared-heading">
+          <h1>Study report</h1>
+          <span>Read-only</span>
         </div>
+        {sample && (
+          <p className="shared-notice">
+            Demo share page. This is not real study data.
+          </p>
+        )}
         {error && (
           <div className="notice error" role="alert">
             <h2>Can&apos;t show this shared page</h2>
@@ -182,17 +161,15 @@ export default function SharedDashboard({
             <section className="shared-controls" aria-label="Filters">
               <div className="week-navigation">
                 <button
-                  className="refresh-button"
+                  className="refresh-button icon-only"
                   aria-label="Previous week"
                   onClick={() => setOffset((v) => v - 1)}
                 >
                   <ChevronLeft size={17} />
                 </button>
-                <strong>
-                  {start} 〜 {end}
-                </strong>
+                <span>{rangeLabel({ start, end })}</span>
                 <button
-                  className="refresh-button"
+                  className="refresh-button icon-only"
                   aria-label="Next week"
                   disabled={offset === 0}
                   onClick={() => setOffset((v) => Math.min(0, v + 1))}
@@ -208,151 +185,64 @@ export default function SharedDashboard({
                   </button>
                 )}
               </div>
-              <label>
-                Subject{" "}
-                <select
-                  aria-label="Subject"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                >
-                  <option value="all">All subjects</option>
-                  {[...new Set(records.map((r) => r.subject))]
-                    .sort()
-                    .map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                </select>
-              </label>
+              <select
+                aria-label="Subject"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+              >
+                <option value="all">All subjects</option>
+                {[...new Set(records.map((r) => r.subject))].sort().map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
             </section>
-            <section className="shared-stats" aria-label="Week summary">
-              <article className="stat-card featured">
-                <div className="stat-label">
-                  <span>
-                    {offset === 0 ? "This week" : "Selected week"} · Study time
-                  </span>
-                  <Clock3 size={18} />
-                </div>
-                <div className="shared-total">{minutesLabel(week.total)}</div>
-                <p>{subject === "all" ? "All subjects" : subject}</p>
-              </article>
-              <article className="stat-card">
-                <div className="stat-label">Days studied</div>
-                <div className="shared-total">
-                  {week.recordedDays}
-                  <small> days</small>
-                </div>
-                <p>Monday to {offset === 0 ? "today" : "Sunday"}</p>
-              </article>
-            </section>
-            <section className="panel goal-panel" aria-label="Weekly goal">
-              <div className="panel-heading">
-                <div>
-                  <h3>
-                    <Target size={18} />
-                    Weekly goal
-                  </h3>
-                  <p>Counts all subjects</p>
-                </div>
-              </div>
-              <div className="goal-body">
-                {goal?.memo && (
-                  <p className="shared-memo">Goal memo: {goal.memo}</p>
-                )}
-                {target && percent !== null ? (
-                  <div className="goal-result">
-                    <div>
-                      <strong>{percent.toFixed(1)}%</strong>
-                      <span>
-                        {minutesLabel(allWeek.total)} / {minutesLabel(target)}
-                      </span>
-                    </div>
-                    <progress
-                      aria-label="Weekly goal progress"
-                      max={100}
-                      value={Math.min(100, percent)}
-                    />
-                    <p>
-                      {percent >= 100
-                        ? "Goal reached this week!"
-                        : `${minutesLabel(Math.max(0, target - allWeek.total))} to go`}
-                    </p>
+            <section className="hero" aria-label="Week summary">
+              <div>
+                <h2>
+                  {offset === 0 ? "This week" : "Selected week"}
+                  {subject !== "all" && ` · ${subject}`}
+                </h2>
+                <p className="hero-total shared-total">
+                  {Math.floor(week.total / 60)}
+                  <span>h</span> {Number((week.total % 60).toFixed(1))}
+                  <span>m</span>
+                </p>
+                <p className="hero-compare">
+                  Studied on <strong>{week.recordedDays}</strong> of{" "}
+                  {week.calendarDays} days
+                </p>
+                <section className="goal-panel" aria-label="Weekly goal">
+                  <div className="goal-heading">
+                    <h3>Weekly goal</h3>
                   </div>
-                ) : (
-                  <p>
-                    No goal is set for this week, or it can&apos;t be shown
-                    right now.
-                  </p>
-                )}
-              </div>
-            </section>
-            <div className="shared-chart-grid">
-              <section className="panel" aria-label="Daily study time">
-                <div className="panel-heading">
-                  <div>
-                    <h3>Daily study time</h3>
-                    <p>Selected week · minutes</p>
-                  </div>
-                </div>
-                <div className="chart-container">
-                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                    <BarChart
-                      data={week.daily}
-                      margin={{ left: -15, right: 12 }}
-                      accessibilityLayer
-                    >
-                      <CartesianGrid vertical={false} stroke="var(--border)" />
-                      <XAxis
-                        dataKey="label"
-                        axisLine={false}
-                        tickLine={false}
+                  <div className="goal-body">
+                    {target ? (
+                      <GoalResult
+                        total={allWeek.total}
+                        target={target}
+                        memo={goal?.memo}
                       />
-                      <YAxis axisLine={false} tickLine={false} />
-                      <Tooltip formatter={(v) => minutesLabel(Number(v))} />
-                      {week.breakdown.map((s) => (
-                        <Bar
-                          key={s.name}
-                          dataKey={s.name}
-                          stackId="study"
-                          fill={subjectColor(s.name)}
-                          maxBarSize={32}
-                          isAnimationActive={false}
-                        />
-                      ))}
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </section>
-              <section className="panel">
-                <div className="panel-heading">
-                  <div>
-                    <h3>By subject</h3>
-                    <p>Selected week</p>
+                    ) : (
+                      <p>
+                        No goal is set for this week, or it can&apos;t be shown
+                        right now.
+                      </p>
+                    )}
                   </div>
-                </div>
-                <div className="shared-subjects">
-                  {week.breakdown.length ? (
-                    week.breakdown.map((s) => (
-                      <div key={s.name}>
-                        <span>
-                          <i style={{ background: subjectColor(s.name) }} />
-                          {s.name}
-                        </span>
-                        <strong>{minutesLabel(s.minutes)}</strong>
-                        <progress
-                          aria-label={`Share of ${s.name}`}
-                          max={100}
-                          value={s.share}
-                        />
-                      </div>
-                    ))
-                  ) : (
-                    <p>No records this week yet.</p>
-                  )}
-                </div>
-              </section>
+                </section>
+              </div>
+              <DailyChart summary={week} />
+            </section>
+            <div className="panel-pair">
+              <SubjectList summary={week} />
+              <MaterialRanking
+                records={sessions}
+                range={{ start, end }}
+                subject={subject}
+              />
             </div>
             <section className="panel shared-day" aria-label="Study log">
-              <h3>Study log</h3>
+              <h2>Study log</h2>
               {entries.length ? (
                 <ul className="shared-log-list">
                   {entries.map((entry, index) => (
@@ -379,11 +269,6 @@ export default function SharedDashboard({
                 <p>No records match these filters this week.</p>
               )}
             </section>
-            <MaterialRanking
-              records={sessions}
-              range={{ start, end }}
-              subject={subject}
-            />
             <StudyCity records={sessions} subject={subject} today={today} />
             <StudyHeatmap
               records={records}
@@ -406,7 +291,10 @@ export default function SharedDashboard({
                 className="panel shared-day"
                 aria-label="Study time on the selected day"
               >
-                <h3>{selectedDay} · Study time</h3>
+                <h2>
+                  Study time on{" "}
+                  {rangeLabel({ start: selectedDay, end: selectedDay })}
+                </h2>
                 <strong>{minutesLabel(daily.total)}</strong>
                 <p>
                   {daily.recordedDays

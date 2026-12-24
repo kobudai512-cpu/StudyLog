@@ -137,7 +137,7 @@ export default function ShareDialog({ demo = false }: { demo?: boolean }) {
                   </button>
                   <a href={settings.path!} target="_blank" rel="noreferrer">
                     <Link2 size={15} />
-                    Preview ↗
+                    Preview
                   </a>
                 </div>
               </div>

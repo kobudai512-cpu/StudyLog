@@ -32,14 +32,26 @@ test("狭い画面でも主要な操作が画面内に収まる", async ({ page 
   ).toBeFocused();
 });
 
-test("メインのカードに今日・今週・今月の合計が並ぶ", async ({ page }) => {
+test("期間ボタンに今日・今週・今月の合計が並ぶ", async ({ page }) => {
   await page.goto("/demo");
-  const totals = page.locator(".stat-card.featured .quick-totals");
-  for (const label of ["Today", "Week", "Month"])
+  const filters = page.getByRole("region", { name: "Filters" });
+  for (const name of ["Today", "This week", "This month"])
     await expect(
-      totals
-        .locator("div")
-        .filter({ has: page.getByText(label, { exact: true }) }),
-    ).toContainText(/\d+h \d+(\.\d)?m/);
+      filters.getByRole("button", { name, exact: true }),
+    ).toHaveAccessibleDescription(/^\d+h \d+(\.\d)?m$/);
+  // The headline is the total of the selected period.
+  const total = await filters
+    .getByRole("button", { name: "This month", exact: true })
+    .locator("span")
+    .last()
+    .innerText();
+  await filters
+    .getByRole("button", { name: "This month", exact: true })
+    .click();
+  await expect
+    .poll(async () =>
+      (await page.locator(".hero-total").innerText()).replace(/\s/g, ""),
+    )
+    .toBe(total.replace(/\s/g, ""));
   await expect(page.getByRole("link", { name: "Totals" })).toHaveCount(0);
 });

@@ -1,7 +1,17 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
+
+// Mona Sans (SIL OFL, see fonts/OFL.txt). Latin only: Japanese stays in the
+// device's own font.
+const latin = localFont({
+  src: "./fonts/mona-sans.woff2",
+  weight: "200 900",
+  variable: "--font-latin",
+  declarations: [{ prop: "font-stretch", value: "75% 125%" }],
+});
 export const viewport: Viewport = {
-  themeColor: "#1d2232",
+  themeColor: "#0e1220",
   colorScheme: "dark",
 };
 export const metadata: Metadata = {
@@ -16,7 +26,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ja">
+    <html lang="ja" className={latin.variable}>
       <body>{children}</body>
     </html>
   );

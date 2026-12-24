@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Plus } from "lucide-react";
 import { DEMO_OPTIONS, type RecordPreset } from "./record-dialog";
 import { materialShelf } from "@/lib/materials";
@@ -60,16 +60,17 @@ export default function LogScreen({
       )}
       <div className="shelves">
         {shelf.map(({ subject, materials }) => (
-          <section key={subject} className="screen-card">
-            <h3>
-              <i
-                style={{
-                  background: subject ? subjectColor(subject) : "var(--slate)",
-                }}
-              />
-              {subject || "Other"}
-            </h3>
-            <div className="material-chips">
+          <section
+            key={subject}
+            className="screen-card"
+            style={
+              {
+                "--subject": subject ? subjectColor(subject) : "var(--slate)",
+              } as CSSProperties
+            }
+          >
+            <h3>{subject || "Other"}</h3>
+            <div className="material-tiles">
               {materials.map((name) => (
                 <button
                   type="button"

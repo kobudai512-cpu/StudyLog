@@ -71,7 +71,11 @@ export function RecordActions({
         onStart={() => startTimer(mode)}
         onStop={onStop}
       />
-      <button type="button" className="record-shortcut" onClick={onOpen}>
+      <button
+        type="button"
+        className="record-shortcut main-action"
+        onClick={onOpen}
+      >
         <Plus size={16} />
         Log study
       </button>

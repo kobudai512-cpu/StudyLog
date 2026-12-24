@@ -138,7 +138,7 @@ function drawBuilding(
   const tint = p.index % 3;
   fill(ctx, FACE_LEFT[tint], [base.left, base.front, top.front, top.left]);
   fill(ctx, FACE_RIGHT[tint], [base.front, base.right, top.right, top.front]);
-  fill(ctx, selected ? "#f3cfa6" : ROOF[tint], [
+  fill(ctx, selected ? "#ffe0a3" : ROOF[tint], [
     top.left,
     top.front,
     top.right,
@@ -207,7 +207,7 @@ function drawBuilding(
     ctx.beginPath();
     ctx.arc(x, y - unit * 0.6, Math.max(1.4, unit * 0.06), 0, Math.PI * 2);
     ctx.fill();
-    shine(ctx, "#e8b98c", [x, y - unit * 0.6], unit * 0.35, unit * 0.35, 0.7);
+    shine(ctx, "#ffd27a", [x, y - unit * 0.6], unit * 0.35, unit * 0.35, 0.7);
   }
 }
 
@@ -286,8 +286,10 @@ function draw(
   }
   const placed = scene.placed.filter((p) => visible(p.x, p.y, lift(p)));
   const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, "#111524");
-  sky.addColorStop(1, "#1a2033");
+  // Both ends are the page's own background, so the city has no edge.
+  sky.addColorStop(0, "#0e1220");
+  sky.addColorStop(0.6, "#161c2f");
+  sky.addColorStop(1, "#0e1220");
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, width, height);
   for (let i = 0; i < width / 9; i++) {
@@ -504,7 +506,7 @@ export default function StudyCity({
     >
       <div className="panel-heading">
         <div>
-          <h3>Study city</h3>
+          <h2>Study city</h2>
           <p>
             Each day is a building, each window is 10 min
             {subject !== "all" && ` · ${subject}`}

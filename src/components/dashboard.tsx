@@ -4,33 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { signIn, signOut } from "next-auth/react";
 import Link from "next/link";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  BookOpen,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Clock3,
   LogOut,
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
 import {
+  DailyChart,
   HourlyChart,
   StudyCalendar,
   StudyHeatmap,
+  SubjectList,
   WeeklyGoal,
   WeeklyTrend,
 } from "./study-features";
@@ -61,6 +46,7 @@ import {
   aggregate,
   minutesLabel,
   periodRange,
+  rangeLabel,
   tokyoDate,
   type Period,
   type StudyResponse,
@@ -85,6 +71,14 @@ function clearDeviceCache() {
   }
   clearRecordOptions();
 }
+
+const SYNC_TIME = new Intl.DateTimeFormat("en-GB", {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Tokyo",
+});
 
 type Props = {
   mode: "demo" | "live";
@@ -274,15 +268,8 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [records, previousRange.start, previousRange.end, subject, today],
   );
-  const displayedWeek = summary
-    ? {
-        current: summary,
-        difference: summary.total - priorTotal,
-        percent: priorTotal
-          ? ((summary.total - priorTotal) / priorTotal) * 100
-          : null,
-      }
-    : null;
+  const difference = summary ? summary.total - priorTotal : 0;
+  const percent = priorTotal ? (difference / priorTotal) * 100 : null;
   const periodLabel =
     period === "today"
       ? "Today"
@@ -293,15 +280,18 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
           : weekOffset < 0
             ? "Selected week"
             : "This week";
-  const comparisonLabel =
+  const comparedWith =
     period === "today"
-      ? "vs. yesterday"
+      ? "yesterday"
       : period === "month"
-        ? "vs. same days last month"
+        ? "the same days last month"
         : period === "custom"
-          ? "vs. previous period"
-          : "vs. same days last week";
-  const isPastWeek = period === "week" && weekOffset < 0;
+          ? range.start === range.end
+            ? "the day before"
+            : "the period before"
+          : weekOffset < 0
+            ? "the week before"
+            : "the same days last week";
   const trend = useMemo(
     () =>
       today
@@ -316,17 +306,20 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
         : [],
     [records, today, subject],
   );
-  // Today, this week and this month side by side in the main card, with the
-  // same subject and material filters as the rest of the page.
-  const quickTotals = useMemo(
+  // Each period button carries its own total, with the same subject and
+  // material filters as the rest of the page.
+  const totals = useMemo<Partial<Record<Period, string>>>(
     () =>
       today
-        ? (["today", "week", "month"] as const).map((p) => ({
-            period: p,
-            label: p === "today" ? "Today" : p === "week" ? "Week" : "Month",
-            minutes: aggregate(records, periodRange(p, today), subject).total,
-          }))
-        : [],
+        ? Object.fromEntries(
+            (["today", "week", "month"] as const).map((p) => [
+              p,
+              minutesLabel(
+                aggregate(records, periodRange(p, today), subject).total,
+              ),
+            ]),
+          )
+        : {},
     [records, today, subject],
   );
   const shownError =
@@ -343,59 +336,17 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
 
   const report = (
     <>
-      {authenticated && (
-        <header className="study-header">
-          <div className="study-account">
-            <Link href="/widget">Phone widget</Link>
-            <button
-              className="logout"
-              onClick={() => {
-                clearDeviceCache();
-                void signOut();
-              }}
-            >
-              <LogOut size={15} />
-              Sign out
-            </button>
-          </div>
-        </header>
-      )}
       <main id="overview" tabIndex={-1}>
-        <div className="heading-row">
-          <div>
-            <h1>Study Log</h1>
-          </div>
-          {canRead && (
-            <div className="page-actions">
-              {(authenticated || mode === "demo") && (
-                <ShareDialog demo={mode === "demo"} />
-              )}
-              <RecordActions
-                mode={mode}
-                onOpen={() => recordDialog.current?.open()}
-                onStop={() => recordDialog.current?.openFromTimer()}
-              />
-            </div>
-          )}
-        </div>
         {mode === "live" && canRead && <RecordOutbox items={outbox} />}
         {mode === "demo" && (
           <div className="demo-banner">
-            <div>
-              <span className="demo-tag">DEMO</span>
-              <span>Sample study log</span>
-            </div>
-            <Link href="/">
-              Connect yours <span aria-hidden>↗</span>
-            </Link>
+            <span>Sample study log</span>
+            <Link href="/">Connect yours</Link>
           </div>
         )}
         {!canRead ? (
           <section className="login-card">
-            <span className="login-icon">
-              <BookOpen size={32} />
-            </span>
-            <h2>Sign in</h2>
+            <h2>See your hours light up</h2>
             {authReady ? (
               <button className="primary" onClick={() => void signIn("google")}>
                 Sign in with Google
@@ -424,97 +375,58 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                   <button
                     key={value}
                     disabled={!today}
+                    aria-label={label}
+                    aria-describedby={`total-${value}`}
                     aria-pressed={period === value}
                     className={period === value ? "selected" : ""}
                     onClick={() => selectPeriod(value)}
                   >
-                    {label}
+                    <span>{label}</span>
+                    <span id={`total-${value}`}>
+                      {totals[value] ?? (value === "custom" ? "Dates" : "–")}
+                    </span>
                   </button>
                 ))}
               </div>
               <div className="toolbar-right">
-                <label className="subject-select material-filter">
-                  <span>Material</span>
-                  <select
-                    aria-label="Material"
-                    value={material}
-                    onChange={(e) => {
-                      setMaterial(e.target.value);
-                    }}
-                  >
-                    <option value="all">All materials</option>
-                    <option value="unset">No material</option>
-                    {materials.map((name) => (
-                      <option key={name} value={`book:${name}`}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="subject-select">
-                  <span>Subject</span>
-                  <select
-                    aria-label="Subject"
-                    value={subject}
-                    onChange={(e) => {
-                      setSubject(e.target.value);
-                    }}
-                  >
-                    <option value="all">All subjects</option>
-                    {subjects.map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
-                </label>
+                <select
+                  aria-label="Material"
+                  value={material}
+                  onChange={(e) => {
+                    setMaterial(e.target.value);
+                  }}
+                >
+                  <option value="all">All materials</option>
+                  <option value="unset">No material</option>
+                  {materials.map((name) => (
+                    <option key={name} value={`book:${name}`}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Subject"
+                  value={subject}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                  }}
+                >
+                  <option value="all">All subjects</option>
+                  {subjects.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
                 <button
-                  className="refresh-button"
+                  className="refresh-button icon-only"
+                  aria-label="Refresh"
+                  title="Refresh"
                   onClick={() => void load(true)}
                   disabled={loading}
                 >
-                  <RefreshCw size={15} className={loading ? "spinning" : ""} />
-                  {loading ? "Refreshing" : "Refresh"}
+                  <RefreshCw size={16} className={loading ? "spinning" : ""} />
                 </button>
               </div>
             </section>
-            <div className="study-actions">
-              {period === "week" && (
-                <div className="week-navigation" aria-label="Week navigation">
-                  <button
-                    className="refresh-button"
-                    aria-label="Previous week"
-                    disabled={!today}
-                    onClick={() => {
-                      setWeekOffset(weekOffset - 1);
-                    }}
-                  >
-                    <ChevronLeft size={16} /> Prev
-                  </button>
-                  <span>
-                    {range.start} 〜 {range.end}
-                  </span>
-                  <button
-                    className="refresh-button"
-                    aria-label="Next week"
-                    disabled={weekOffset >= 0}
-                    onClick={() => {
-                      setWeekOffset(weekOffset + 1);
-                    }}
-                  >
-                    Next <ChevronRight size={16} />
-                  </button>
-                  {weekOffset < 0 && (
-                    <button
-                      className="refresh-button"
-                      onClick={() => {
-                        setWeekOffset(0);
-                      }}
-                    >
-                      Back to this week
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
             {period === "custom" && (
               <div className="custom-range">
                 <label>
@@ -549,27 +461,17 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                 {material === "unset"
                   ? "records without a material"
                   : material.slice(5)}
-                . The weekly goal still counts every material and subject.
+                . The weekly goal still counts everything.
                 <button
                   className="refresh-button"
                   onClick={() => {
                     setMaterial("all");
                   }}
                 >
-                  Clear material filter
+                  Show all materials
                 </button>
               </div>
             )}
-            <div className="sync-line">
-              <span>
-                {loading
-                  ? "Syncing…"
-                  : data
-                    ? `Synced ${new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tokyo" }).format(new Date(data.syncedAt))}`
-                    : "Not synced"}
-              </span>
-              <span>Weeks start Monday · Asia/Tokyo</span>
-            </div>
             {rangeError && (
               <div role="alert" className="notice error">
                 {rangeError}
@@ -603,332 +505,150 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                 <RefreshCw className="spinning" />
                 Loading your study log…
               </div>
-            ) : summary && displayedWeek && allWeek && data ? (
+            ) : summary && allWeek && data ? (
               <>
-                <section className="stats-grid" aria-label="Summary">
-                  <article className="stat-card featured">
-                    <div className="featured-main">
-                      <div className="stat-label">
-                        <span>{periodLabel} · Study time</span>
-                        <span className="stat-icon">
-                          <Clock3 size={18} />
-                        </span>
-                      </div>
-                      <div className="stat-value">
-                        {Math.floor(displayedWeek.current.total / 60)}
-                        <span>h</span>{" "}
-                        {Number((displayedWeek.current.total % 60).toFixed(1))}
-                        <span>m</span>
-                      </div>
-                      <div className="stat-foot">
-                        {displayedWeek.current.records.length} records{" "}
-                        <span className="tiny-dot" />{" "}
-                        {subject === "all" ? "All subjects" : subject}
-                      </div>
-                    </div>
-                    <dl className="quick-totals" aria-label="Totals">
-                      {quickTotals.map((t) => (
-                        <div
-                          key={t.period}
-                          className={
-                            period === t.period && weekOffset === 0
-                              ? "current"
-                              : ""
-                          }
-                        >
-                          <dt>{t.label}</dt>
-                          <dd>{minutesLabel(t.minutes)}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </article>
-                  <article className="stat-card">
-                    <div className="stat-label">
-                      <span>{periodLabel} · Days studied</span>
-                      <span className="stat-icon">
-                        <CalendarDays size={18} />
-                      </span>
-                    </div>
-                    <div className="stat-value">
-                      {displayedWeek.current.recordedDays}
-                      <small>/ {displayedWeek.current.calendarDays} days</small>
-                    </div>
-                  </article>
-                  <article className="stat-card">
-                    <div className="stat-label">
-                      <span>{comparisonLabel}</span>
-                      <span className="stat-icon">
-                        {displayedWeek.difference >= 0 ? (
-                          <ArrowUpRight size={18} />
-                        ) : (
-                          <ArrowDownRight size={18} />
-                        )}
-                      </span>
-                    </div>
-                    <div className="stat-value difference">
-                      {displayedWeek.difference > 0
-                        ? "+"
-                        : displayedWeek.difference < 0
-                          ? "−"
-                          : ""}
-                      {Number(
-                        (Math.abs(displayedWeek.difference) / 60).toFixed(1),
-                      )}
-                      <span>h</span>
-                      {displayedWeek.percent !== null && (
-                        <em>
-                          {displayedWeek.percent > 0 ? "+" : ""}
-                          {Math.round(displayedWeek.percent)}%
-                        </em>
-                      )}
-                    </div>
-                  </article>
-                </section>
-                {(period === "today" || period === "week") && (
-                  <WeeklyGoal
-                    total={allWeek.total}
-                    data={data}
-                    weekStart={goalWeekStart}
-                    onSaved={(goal) => {
-                      setData((current) =>
-                        current
-                          ? {
-                              ...current,
-                              goals: [
-                                ...(current.goals ?? []).filter(
-                                  (g) => g.weekStart !== goal.weekStart,
-                                ),
-                                goal,
-                              ],
-                            }
-                          : current,
-                      );
-                    }}
-                  />
-                )}
-                <div
-                  className="section-heading"
+                <section
+                  className="hero"
                   id="study-report"
                   tabIndex={-1}
+                  aria-label="Summary"
                 >
                   <div>
-                    <h2>
-                      {isPastWeek
-                        ? "Selected week"
-                        : PERIODS.find(([p]) => p === period)?.[1]}
-                      {" · Report"}
-                    </h2>
-                    <p>
-                      {range.start} – {range.end} <span>·</span> Total{" "}
-                      {minutesLabel(summary.total)}
+                    <div className="hero-period">
+                      <h2>{periodLabel}</h2>
+                      {period === "week" ? (
+                        <div
+                          className="week-navigation"
+                          aria-label="Week navigation"
+                        >
+                          <button
+                            className="refresh-button icon-only"
+                            aria-label="Previous week"
+                            onClick={() => setWeekOffset(weekOffset - 1)}
+                          >
+                            <ChevronLeft size={20} />
+                          </button>
+                          <span>{rangeLabel(range)}</span>
+                          <button
+                            className="refresh-button icon-only"
+                            aria-label="Next week"
+                            disabled={weekOffset >= 0}
+                            onClick={() => setWeekOffset(weekOffset + 1)}
+                          >
+                            <ChevronRight size={20} />
+                          </button>
+                          {weekOffset < 0 && (
+                            <button
+                              className="refresh-button"
+                              onClick={() => setWeekOffset(0)}
+                            >
+                              Back to this week
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="week-navigation">
+                          {rangeLabel(range)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="hero-total">
+                      {Math.floor(summary.total / 60)}
+                      <span>h</span>
+                      {Number((summary.total % 60).toFixed(1))}
+                      <span>m</span>
                     </p>
+                    <p className="hero-compare">
+                      {difference === 0 ? (
+                        "The same as "
+                      ) : (
+                        <>
+                          <strong>
+                            {minutesLabel(Math.abs(difference))}{" "}
+                            {difference > 0 ? "more" : "less"}
+                          </strong>{" "}
+                          than{" "}
+                        </>
+                      )}
+                      {comparedWith}
+                      {percent !== null &&
+                        difference !== 0 &&
+                        ` (${percent > 0 ? "+" : "−"}${Math.abs(Math.round(percent))}%)`}
+                    </p>
+                    <dl className="hero-facts">
+                      <div>
+                        <dt>Days studied</dt>
+                        <dd>
+                          {summary.recordedDays} of {summary.calendarDays}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Records</dt>
+                        <dd>{summary.records.length}</dd>
+                      </div>
+                      <div>
+                        <dt>Per study day</dt>
+                        <dd>
+                          {summary.recordedDays
+                            ? minutesLabel(
+                                Math.round(
+                                  summary.total / summary.recordedDays,
+                                ),
+                              )
+                            : "–"}
+                        </dd>
+                      </div>
+                    </dl>
+                    {(period === "today" || period === "week") && (
+                      <WeeklyGoal
+                        total={allWeek.total}
+                        data={data}
+                        weekStart={goalWeekStart}
+                        onSaved={(goal) => {
+                          setData((current) =>
+                            current
+                              ? {
+                                  ...current,
+                                  goals: [
+                                    ...(current.goals ?? []).filter(
+                                      (g) => g.weekStart !== goal.weekStart,
+                                    ),
+                                    goal,
+                                  ],
+                                }
+                              : current,
+                          );
+                        }}
+                      />
+                    )}
                   </div>
-                </div>
-                {summary.records.length === 0 && (
-                  <div className="empty-state">
-                    <BookOpen size={28} />
-                    <h3>No records in this period yet</h3>
-                    <p>Try another period or subject.</p>
-                  </div>
-                )}
-                <div className="charts-grid">
-                  {range.start === range.end ? (
+                  {summary.records.length === 0 ? (
+                    <div className="empty-state">
+                      <h2>No records in this period yet</h2>
+                      <p>Log what you study, or pick another period.</p>
+                    </div>
+                  ) : range.start === range.end ? (
                     <HourlyChart
                       records={records}
                       date={range.start}
                       subject={subject}
                     />
                   ) : (
-                    <section className="panel daily-panel">
-                      <div className="panel-heading">
-                        <div>
-                          <h3>Daily study time</h3>
-                        </div>
-                        <span className="unit-tag">minutes</span>
-                      </div>
-                      <div className="chart-container">
-                        <ResponsiveContainer
-                          width="100%"
-                          height="100%"
-                          minWidth={0}
-                        >
-                          <BarChart
-                            data={summary.daily}
-                            margin={{
-                              top: 15,
-                              right: 6,
-                              bottom: 0,
-                              left: -24,
-                            }}
-                            accessibilityLayer
-                          >
-                            <CartesianGrid
-                              vertical={false}
-                              stroke="var(--border)"
-                              strokeDasharray="2 6"
-                            />
-                            <XAxis
-                              dataKey="label"
-                              tickLine={false}
-                              axisLine={false}
-                              tick={{ fill: "var(--muted)", fontSize: 11 }}
-                              minTickGap={22}
-                            />
-                            <YAxis
-                              tickLine={false}
-                              axisLine={false}
-                              tick={{ fill: "var(--muted)", fontSize: 11 }}
-                            />
-                            <Tooltip
-                              cursor={{ fill: "var(--subtle)", radius: 8 }}
-                              formatter={(value) => `${value} min`}
-                            />
-                            {summary.breakdown.map((s) => (
-                              <Bar
-                                key={s.name}
-                                dataKey={s.name}
-                                stackId="study"
-                                isAnimationActive={false}
-                                fill={s.color}
-                                stroke="var(--surface)"
-                                strokeWidth={2}
-                                radius={6}
-                                maxBarSize={30}
-                              />
-                            ))}
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                      <div className="chart-legend">
-                        {summary.breakdown.map((s) => (
-                          <span key={s.name}>
-                            <i style={{ background: s.color }} />
-                            {s.name}
-                          </span>
-                        ))}
-                      </div>
-                      <details className="data-details">
-                        <summary>Show daily numbers</summary>
-                        <div className="table-scroll">
-                          <table>
-                            <caption className="sr-only">
-                              Daily study time (minutes)
-                            </caption>
-                            <thead>
-                              <tr>
-                                <th>Date</th>
-                                {summary.breakdown.map((s) => (
-                                  <th key={s.name}>{s.name}</th>
-                                ))}
-                                <th>Total</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {summary.daily.map((d) => (
-                                <tr key={d.date}>
-                                  <td>{d.date}</td>
-                                  {summary.breakdown.map((s) => (
-                                    <td key={s.name}>
-                                      {d.recorded
-                                        ? String(
-                                            (d as Record<string, unknown>)[
-                                              s.name
-                                            ] ?? 0,
-                                          )
-                                        : "—"}
-                                    </td>
-                                  ))}
-                                  <td>
-                                    {d.recorded
-                                      ? `${d.total} min`
-                                      : "No record"}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </details>
-                    </section>
+                    <DailyChart summary={summary} />
                   )}
-                  <section className="panel subject-panel">
-                    <div className="panel-heading">
-                      <div>
-                        <h3>By subject</h3>
-                      </div>
-                    </div>
-                    <div className="donut-wrap">
-                      <ResponsiveContainer
-                        width="100%"
-                        height={190}
-                        minWidth={0}
-                      >
-                        <PieChart accessibilityLayer>
-                          <Pie
-                            data={summary.breakdown}
-                            dataKey="minutes"
-                            nameKey="name"
-                            cx="50%"
-                            cy="50%"
-                            innerRadius="70%"
-                            outerRadius="90%"
-                            isAnimationActive={false}
-                            paddingAngle={4}
-                            cornerRadius={8}
-                            stroke="none"
-                          >
-                            {summary.breakdown.map((s) => (
-                              <Cell key={s.name} fill={s.color} />
-                            ))}
-                          </Pie>
-                          <Tooltip formatter={(value) => `${value} min`} />
-                        </PieChart>
-                      </ResponsiveContainer>
-                      <div className="donut-label">
-                        <span>Total</span>
-                        <strong>
-                          {Number((summary.total / 60).toFixed(1))}
-                          <small>h</small>
-                        </strong>
-                      </div>
-                    </div>
-                    <ul className="subject-list">
-                      {summary.breakdown.map((s) => (
-                        <li key={s.name}>
-                          <span>
-                            <i style={{ background: s.color }} />
-                            {s.name}
-                          </span>
-                          <strong>{minutesLabel(s.minutes)}</strong>
-                          <small>{s.share.toFixed(1)}%</small>
-                        </li>
-                      ))}
-                    </ul>
-                    {summary.breakdown.length === 0 && (
-                      <p className="muted centered">No records to break down</p>
-                    )}
-                  </section>
-                  <div className="period-average">
-                    <span>Average per study day</span>
-                    <strong>
-                      {summary.recordedDays
-                        ? minutesLabel(summary.total / summary.recordedDays)
-                        : "No records"}
-                    </strong>
-                    <span>
-                      {summary.recordedDays} days studied in this period
-                    </span>
-                  </div>
+                </section>
+                <div className="panel-pair">
+                  <SubjectList summary={summary} />
+                  <MaterialRanking
+                    records={baseRecords}
+                    range={range}
+                    subject={subject}
+                    onSelect={(value) => {
+                      setMaterial(value);
+                      document.getElementById("overview")?.focus();
+                    }}
+                  />
                 </div>
-                <MaterialRanking
-                  records={baseRecords}
-                  range={range}
-                  subject={subject}
-                  onSelect={(value) => {
-                    setMaterial(value);
-                    document.getElementById("overview")?.focus();
-                  }}
-                />
                 <StudyCity
                   records={baseRecords}
                   subject={subject}
@@ -950,25 +670,27 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
                     );
                   }}
                 />
-                <StudyCalendar
-                  records={records}
-                  posterRecords={baseRecords}
-                  month={calendarMonth || today.slice(0, 7)}
-                  onMonth={setCalendarMonth}
-                  subject={subject}
-                  today={today}
-                  selectedDate={
-                    range.start === range.end ? range.start : undefined
-                  }
-                  onDay={(date) => {
-                    setCustom({ start: date, end: date });
-                    setPeriod("custom");
-                    requestAnimationFrame(() =>
-                      document.getElementById("study-report")?.focus(),
-                    );
-                  }}
-                />
-                <WeeklyTrend trend={trend} />
+                <div className="panel-pair wide-first">
+                  <StudyCalendar
+                    records={records}
+                    posterRecords={baseRecords}
+                    month={calendarMonth || today.slice(0, 7)}
+                    onMonth={setCalendarMonth}
+                    subject={subject}
+                    today={today}
+                    selectedDate={
+                      range.start === range.end ? range.start : undefined
+                    }
+                    onDay={(date) => {
+                      setCustom({ start: date, end: date });
+                      setPeriod("custom");
+                      requestAnimationFrame(() =>
+                        document.getElementById("study-report")?.focus(),
+                      );
+                    }}
+                  />
+                  <WeeklyTrend trend={trend} />
+                </div>
               </>
             ) : !loading && error ? (
               <div className="empty-state">
@@ -1003,9 +725,36 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
         )}
         <footer>
           <span>
-            Saved in Notion <span className="footer-dot">·</span>{" "}
-            {mode === "demo" ? "Demo" : "Personal"}
+            Saved in Notion
+            {canRead &&
+              (loading
+                ? ", syncing now"
+                : data
+                  ? `, synced ${SYNC_TIME.format(new Date(data.syncedAt))}`
+                  : ", not synced yet")}
           </span>
+          {canRead && (
+            <div className="footer-actions">
+              <ShareDialog demo={mode === "demo"} />
+              {authenticated && (
+                <>
+                  <Link className="refresh-button" href="/widget">
+                    Phone widget
+                  </Link>
+                  <button
+                    className="refresh-button"
+                    onClick={() => {
+                      clearDeviceCache();
+                      void signOut();
+                    }}
+                  >
+                    <LogOut size={16} />
+                    Sign out
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </footer>
       </main>
     </>
@@ -1018,6 +767,18 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
       {canRead ? (
         <>
           <ScreenPager
+            actions={
+              <>
+                <h1>Study Log</h1>
+                <div className="page-actions">
+                  <RecordActions
+                    mode={mode}
+                    onOpen={() => recordDialog.current?.open()}
+                    onStop={() => recordDialog.current?.openFromTimer()}
+                  />
+                </div>
+              </>
+            }
             report={report}
             log={
               <LogScreen
@@ -1042,7 +803,12 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
           />
         </>
       ) : (
-        report
+        <>
+          <header className="app-bar">
+            <h1>Study Log</h1>
+          </header>
+          {report}
+        </>
       )}
     </div>
   );
