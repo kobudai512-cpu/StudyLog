@@ -18,7 +18,7 @@ export default function ScreenPager({
   log,
   timeline,
 }: {
-  // Shown above every screen, so the timer is always in view.
+  // Shown above every screen, so a running timer is always in view.
   actions: ReactNode;
   report: ReactNode;
   log: ReactNode;

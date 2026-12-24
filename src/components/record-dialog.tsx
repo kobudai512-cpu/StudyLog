@@ -6,14 +6,13 @@ import {
   useState,
   type Ref,
 } from "react";
-import { ChevronDown, ExternalLink, Plus, X } from "lucide-react";
+import { ChevronDown, ExternalLink, X } from "lucide-react";
 import DurationInput from "./duration-input";
 import TimerButton from "./timer-button";
 import { enqueueRecord } from "./use-record-outbox";
 import {
   clearTimer,
   resumeTimer,
-  startTimer,
   stopTimer,
   useStudyTimer,
 } from "./use-study-timer";
@@ -54,32 +53,20 @@ export type RecordDialogHandle = {
   openFromTimer: () => void;
 };
 
-export function RecordActions({
+// Only there while a timer runs or its time is not saved yet.
+export function ActiveTimer({
   mode,
-  onOpen,
   onStop,
 }: {
   mode: "live" | "demo";
-  onOpen: () => void;
   onStop: () => void;
 }) {
   const timer = useStudyTimer(mode);
+  if (!timer) return null;
   return (
-    <>
-      <TimerButton
-        timer={timer}
-        onStart={() => startTimer(mode)}
-        onStop={onStop}
-      />
-      <button
-        type="button"
-        className="record-shortcut main-action"
-        onClick={onOpen}
-      >
-        <Plus size={16} />
-        Log study
-      </button>
-    </>
+    <div className="page-actions">
+      <TimerButton timer={timer} onStop={onStop} />
+    </div>
   );
 }
 
@@ -138,9 +125,10 @@ export default function RecordDialog({
       // A time left by the timer does not belong to a hand-written record.
       if (timed) clearTimed();
     }
-    if (preset) {
-      if (preset.subject !== undefined) setSubject(preset.subject);
-      setMaterial(preset.material);
+    const study = stopped ?? preset;
+    if (study?.material !== undefined) {
+      if (study.subject !== undefined) setSubject(study.subject);
+      setMaterial(study.material);
       setTypingMaterial(false);
     }
     setError("");

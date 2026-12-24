@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Timer } from "lucide-react";
 import { DEMO_OPTIONS, type RecordPreset } from "./record-dialog";
 import { materialShelf } from "@/lib/materials";
 import type { RecordOptions } from "@/lib/record-input";
@@ -8,9 +8,11 @@ import {
   cachedRecordOptions,
   refreshRecordOptions,
 } from "@/lib/record-options-cache";
+import { startTimer, useStudyTimer } from "./use-study-timer";
 import { subjectColor, type StudyRecord } from "@/lib/study";
 
-// Every material by subject: tapping one opens the form with both filled in.
+// Every material by subject: tapping one opens the form with both filled in,
+// and the clock beside it times the study first.
 export default function LogScreen({
   mode,
   records,
@@ -20,6 +22,7 @@ export default function LogScreen({
   records: StudyRecord[];
   onLog: (preset: RecordPreset) => void;
 }) {
+  const timer = useStudyTimer(mode);
   const [options, setOptions] = useState<RecordOptions | null>(
     mode === "demo" ? DEMO_OPTIONS : null,
   );
@@ -72,13 +75,27 @@ export default function LogScreen({
             <h3>{subject || "Other"}</h3>
             <div className="material-tiles">
               {materials.map((name) => (
-                <button
-                  type="button"
-                  key={name}
-                  onClick={() => onLog({ subject, material: name })}
-                >
-                  {name}
-                </button>
+                <div key={name} className="material-tile">
+                  <button
+                    type="button"
+                    onClick={() => onLog({ subject, material: name })}
+                  >
+                    {name}
+                  </button>
+                  {/* One timer at a time: starting another would lose it. */}
+                  {!timer && (
+                    <button
+                      type="button"
+                      className="tile-timer"
+                      aria-label={`Start timer for ${name}, ${subject || "Other"}`}
+                      onClick={() =>
+                        startTimer(mode, { subject, material: name })
+                      }
+                    >
+                      <Timer size={24} aria-hidden />
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
           </section>

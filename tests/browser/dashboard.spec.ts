@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openForm } from "./open-form";
 test("Notion目標の表示・週移動・カレンダーから1日と時間帯を表示", async ({
   page,
 }) => {
@@ -6,9 +7,10 @@ test("Notion目標の表示・週移動・カレンダーから1日と時間帯�
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/demo");
   await expect(page.locator(".material-table tbody tr").first()).toBeVisible();
+  // Logging and timing start from the Log screen, not from a bar.
   await expect(
-    page.getByRole("button", { name: "Log study", exact: true }),
-  ).toBeVisible();
+    page.getByRole("button", { name: /^(Log study|Start timer)$/ }),
+  ).toHaveCount(0);
   await expect(page.locator(".reflection-flower")).toHaveCount(0);
   await expect(page.getByText("Demo goal", { exact: true })).toBeVisible();
   await expect(
@@ -147,7 +149,7 @@ test("記録ポップアップ・デモ保存・閉じる操作", async ({ page 
   await page.getByRole("button", { name: "Custom", exact: true }).click();
   await page.getByLabel("From", { exact: true }).fill("2026-10-22");
   await page.getByLabel("To", { exact: true }).fill("2026-10-22");
-  await page.getByRole("button", { name: "Log study", exact: true }).click();
+  await openForm(page);
   const dialog = page.getByRole("dialog", { name: "Log study" });
   await expect(dialog).toBeVisible();
   await dialog
@@ -158,7 +160,7 @@ test("記録ポップアップ・デモ保存・閉じる操作", async ({ page 
   await dialog.getByLabel("Time studied (minutes)", { exact: true }).fill("31");
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
-  await page.getByRole("button", { name: "Log study", exact: true }).click();
+  await openForm(page);
   await expect(
     dialog.getByLabel("What you studied", { exact: true }),
   ).toHaveValue("GUIからの架空の記録");
@@ -215,15 +217,14 @@ test("記録フォームは1画面に収まり、スマホではキーボード�
   isMobile,
 }) => {
   await page.goto("/demo");
-  const open = page.getByRole("button", { name: "Log study", exact: true });
   const dialog = page.getByRole("dialog", { name: "Log study" });
   const title = dialog.getByLabel("What you studied", { exact: true });
   // The fields are enabled from the second opening on, as on a phone with
   // cached choices, so that is when a text field could take focus.
-  await open.click();
+  await openForm(page);
   await expect(title).toBeEnabled();
   await page.keyboard.press("Escape");
-  await open.click();
+  await openForm(page);
   await expect(dialog).toBeVisible();
   if (isMobile) await expect(title).not.toBeFocused();
   else await expect(title).toBeFocused();

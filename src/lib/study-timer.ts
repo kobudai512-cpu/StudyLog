@@ -2,7 +2,13 @@ import { tokyoDateTimeInput } from "./record-input";
 
 // Only the start and stop times are stored, never a running count, so the
 // timer stays right while the page is closed or the phone is asleep.
-export type StudyTimer = { startedAt: number; stoppedAt?: number };
+export type StudyTimer = {
+  startedAt: number;
+  stoppedAt?: number;
+  // What is being studied, chosen before the timer started.
+  subject?: string;
+  material?: string;
+};
 export const MAX_TIMER_MINUTES = 1440;
 
 export function parseTimer(
@@ -12,9 +18,12 @@ export function parseTimer(
   try {
     const v = raw ? JSON.parse(raw) : null;
     if (!v || !Number.isFinite(v.startedAt) || v.startedAt > now) return null;
-    if (v.stoppedAt === undefined) return { startedAt: v.startedAt };
+    const timer: StudyTimer = { startedAt: v.startedAt };
+    if (typeof v.subject === "string") timer.subject = v.subject;
+    if (typeof v.material === "string") timer.material = v.material;
+    if (v.stoppedAt === undefined) return timer;
     if (!Number.isFinite(v.stoppedAt) || v.stoppedAt < v.startedAt) return null;
-    return { startedAt: v.startedAt, stoppedAt: v.stoppedAt };
+    return { ...timer, stoppedAt: v.stoppedAt };
   } catch {
     return null;
   }

@@ -179,14 +179,12 @@ small {
   ) {
   transform: scale(0.98);
 }
-.primary,
-.record-shortcut.main-action {
+.primary {
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 650;
 }
-.primary:hover:not(:disabled),
-.record-shortcut.main-action:hover {
+.primary:hover:not(:disabled) {
   background: var(--accent-2);
 }
 .icon-only {
@@ -246,6 +244,11 @@ input[type="date"] {
   margin-left: auto;
 }
 /* This font's tabular figures are typewriter-like, so only columns use them. */
+.timer-button span {
+  overflow: hidden;
+  max-width: 240px;
+  text-overflow: ellipsis;
+}
 .timer-button.is-active,
 .data-details table {
   font-variant-numeric: tabular-nums;
@@ -985,6 +988,29 @@ button.heatmap-cell:hover {
 .material-tiles button:hover {
   background: color-mix(in oklab, var(--subject) 48%, var(--bg));
 }
+.material-tile {
+  position: relative;
+  display: grid;
+}
+.material-tile button:first-child {
+  padding-right: 64px;
+}
+.material-tiles .tile-timer {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+.material-tiles .tile-timer:hover {
+  background: color-mix(in oklab, var(--subject) 32%, transparent);
+}
 
 /* ── Timeline: a day on the left, its sessions on the right ── */
 .timeline-day {
@@ -1254,6 +1280,14 @@ footer {
   }
 }
 @media (max-width: 800px) {
+  /* No timer, no bar: the screen gets its height. */
+  .has-screens .app-bar:not(:has(button)) {
+    padding: 0;
+  }
+  .has-screens :is(.page-actions, .timer-button) {
+    flex: 1;
+    min-width: 0;
+  }
   :root {
     --gutter: 16px;
   }

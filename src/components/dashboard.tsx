@@ -22,7 +22,7 @@ import {
 import { shiftedWeek } from "@/lib/study-features";
 import LogScreen from "./log-screen";
 import RecordDialog, {
-  RecordActions,
+  ActiveTimer,
   type RecordDialogHandle,
 } from "./record-dialog";
 import ScreenPager from "./screen-pager";
@@ -762,14 +762,11 @@ export default function Dashboard({ mode, authenticated, authReady }: Props) {
           <ScreenPager
             actions={
               <>
-                <h1>Study Log</h1>
-                <div className="page-actions">
-                  <RecordActions
-                    mode={mode}
-                    onOpen={() => recordDialog.current?.open()}
-                    onStop={() => recordDialog.current?.openFromTimer()}
-                  />
-                </div>
+                <h1 className="sr-only">Study Log</h1>
+                <ActiveTimer
+                  mode={mode}
+                  onStop={() => recordDialog.current?.openFromTimer()}
+                />
               </>
             }
             report={report}

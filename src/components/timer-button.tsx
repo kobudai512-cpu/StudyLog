@@ -1,20 +1,18 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Check, Square, Timer } from "lucide-react";
+import { Check, Square } from "lucide-react";
 import { clockLabel, elapsedMs, type StudyTimer } from "@/lib/study-timer";
 
 // Ticks on its own so the dashboard does not re-render every second.
 export default function TimerButton({
   timer,
-  onStart,
   onStop,
 }: {
-  timer: StudyTimer | null;
-  onStart: () => void;
+  timer: StudyTimer;
   onStop: () => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
-  const running = !!timer && timer.stoppedAt === undefined;
+  const running = timer.stoppedAt === undefined;
   useEffect(() => {
     if (!running) return;
     const tick = () => setNow(Date.now());
@@ -25,21 +23,6 @@ export default function TimerButton({
       document.removeEventListener("visibilitychange", tick);
     };
   }, [running]);
-  if (!timer)
-    return (
-      <button
-        type="button"
-        className="record-shortcut timer-button"
-        aria-label="Start timer"
-        onClick={() => {
-          setNow(Date.now());
-          onStart();
-        }}
-      >
-        <Timer size={16} aria-hidden />
-        Timer
-      </button>
-    );
   return (
     <button
       type="button"
@@ -52,6 +35,7 @@ export default function TimerButton({
       ) : (
         <Check size={16} aria-hidden />
       )}
+      {timer.material && <span>{timer.material}</span>}
       {clockLabel(elapsedMs(timer, now))}
     </button>
   );

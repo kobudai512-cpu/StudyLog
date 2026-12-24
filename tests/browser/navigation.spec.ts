@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openForm } from "./open-form";
 
 test("ジャンプナビと記録一覧を省き、レポートを表示する", async ({ page }) => {
   await page.goto("/demo");
@@ -20,7 +21,7 @@ test("狭い画面でも主要な操作が画面内に収まる", async ({ page 
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.getByRole("button", { name: "Log study", exact: true }).click();
+  await openForm(page);
   const dialog = page.getByRole("dialog", { name: "Log study" });
   await expect(dialog).toBeVisible();
   const box = await dialog.boundingBox();
@@ -28,7 +29,7 @@ test("狭い画面でも主要な操作が画面内に収まる", async ({ page 
   expect(box!.x + box!.width).toBeLessThanOrEqual(320);
   await page.keyboard.press("Escape");
   await expect(
-    page.getByRole("button", { name: "Log study", exact: true }),
+    page.getByRole("button", { name: "Log without a material" }),
   ).toBeFocused();
 });
 

@@ -1,4 +1,16 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import { openForm } from "./open-form";
+
+const start = (page: Page) =>
+  page.getByRole("button", {
+    name: "Start timer for 英語の単語帳（デモ）, 英語",
+    exact: true,
+  });
+async function startTimer(page: Page) {
+  await page.getByRole("tab", { name: "Log", exact: true }).click();
+  await start(page).click();
+}
+
 test("タイマーは再読み込み後も続き、止めると時間と終了時刻が入る", async ({
   page,
 }, info) => {
@@ -6,7 +18,7 @@ test("タイマーは再読み込み後も続き、止めると時間と終了�
   page.on("pageerror", (e) => errors.push(e.message));
   await page.clock.install({ time: new Date("2026-12-21T20:00:00+09:00") });
   await page.goto("/demo");
-  await page.getByRole("button", { name: "Start timer" }).click();
+  await startTimer(page);
   const stop = page.getByRole("button", { name: "Stop timer" });
   await expect(stop).toContainText("00:0");
   await page.clock.setSystemTime(new Date("2026-12-21T21:15:10+09:00"));
@@ -40,7 +52,7 @@ test("タイマーは再読み込み後も続き、止めると時間と終了�
 
   // Closing the form keeps the measured time; writing by hand ignores it.
   await dialog.getByRole("button", { name: "Close the study form" }).click();
-  await page.getByRole("button", { name: "Log study", exact: true }).click();
+  await openForm(page);
   await expect(hours).toHaveValue("");
   await dialog.getByRole("button", { name: "Close the study form" }).click();
   await page.getByRole("button", { name: "Save timed study" }).click();
@@ -49,12 +61,18 @@ test("タイマーは再読み込み後も続き、止めると時間と終了�
   await dialog
     .getByLabel("What you studied", { exact: true })
     .fill("タイマーで記録");
-  await dialog.getByLabel("Subject", { exact: true }).selectOption("数学");
+  // The subject and the material come from where the timer was started.
+  await expect(dialog.getByLabel("Subject", { exact: true })).toHaveValue(
+    "英語",
+  );
+  await expect(
+    dialog.getByLabel("Material (optional)", { exact: true }),
+  ).toHaveAttribute("data-value", "英語の単語帳（デモ）");
   await dialog
     .getByRole("button", { name: "Add to demo", exact: true })
     .click();
   await expect(dialog).not.toBeVisible();
-  await expect(page.getByRole("button", { name: "Start timer" })).toBeVisible();
+  await expect(start(page)).toBeVisible();
   await expect(
     page.locator(".timeline-day li", { hasText: "タイマーで記録" }),
   ).toContainText("1h 15m");
@@ -62,12 +80,13 @@ test("タイマーは再読み込み後も続き、止めると時間と終了�
 });
 test("止めたタイマーを再開・破棄できる", async ({ page }) => {
   await page.goto("/demo");
-  await page.getByRole("button", { name: "Start timer" }).click();
+  await startTimer(page);
   await page.getByRole("button", { name: "Stop timer" }).click();
   await page.getByRole("button", { name: "Keep timing" }).click();
   await page.getByRole("button", { name: "Stop timer" }).click();
   await page.getByRole("button", { name: "Discard", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Start timer" })).toBeVisible();
+  await expect(start(page)).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Start timer" })).toBeVisible();
+  await page.getByRole("tab", { name: "Log", exact: true }).click();
+  await expect(start(page)).toBeVisible();
 });

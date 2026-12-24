@@ -14,6 +14,13 @@ describe("study timer", () => {
     const timer = parseTimer(JSON.stringify({ startedAt: start }), start + 1);
     expect(elapsedMs(timer!, start + 90 * min)).toBe(90 * min);
   });
+  it("keeps what is being studied", () => {
+    const timer = { startedAt: start, subject: "数学", material: "教科書" };
+    expect(parseTimer(JSON.stringify(timer), start + 1)).toEqual(timer);
+    expect(
+      parseTimer(JSON.stringify({ ...timer, material: 1 }), start + 1),
+    ).toEqual({ startedAt: start, subject: "数学" });
+  });
   it("freezes at the stop time", () => {
     const timer = { startedAt: start, stoppedAt: start + 5 * min };
     expect(elapsedMs(timer, start + 90 * min)).toBe(5 * min);
