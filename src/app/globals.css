@@ -2437,6 +2437,86 @@ progress::-moz-progress-bar {
   color: var(--accent-ink);
 }
 
+/* The month as a poster of flowers. */
+.poster-dialog .record-dialog-heading {
+  align-items: center;
+}
+.poster-month {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.poster-month button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--subtle);
+  color: var(--ink);
+}
+.poster-frame {
+  position: relative;
+  width: min(100%, calc(46dvh * 0.8));
+  aspect-ratio: 1080 / 1350;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--subtle);
+}
+.poster-frame.wallpaper {
+  width: min(100%, calc(46dvh * 0.4614));
+  aspect-ratio: 1290 / 2796;
+}
+.poster-frame canvas,
+.poster-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.poster-frame p {
+  position: absolute;
+  inset: auto 0 16px;
+  text-align: center;
+  font-weight: 650;
+}
+.poster-note {
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.poster-dialog .poster-formats {
+  display: flex;
+  background: var(--subtle);
+  width: fit-content;
+  margin: 0 auto 16px;
+}
+.poster-dialog .poster-formats button {
+  padding: 8px 16px;
+}
+.poster-dialog .record-dialog-heading h2 {
+  margin: 0;
+  white-space: nowrap;
+}
+.poster-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.poster-actions button {
+  border-radius: 999px;
+}
+@media (max-width: 360px) {
+  .poster-month {
+    gap: 0;
+  }
+  .poster-dialog .record-dialog-heading h2 {
+    font-size: 14px;
+  }
+}
+
 /* Notices and dialogs. */
 .notice {
   border: 0;
